@@ -47,5 +47,9 @@ describe('supabase schema.sql', () => {
     expect(sql).toMatch(/enable row level security/i);
     expect(sql).toMatch(/create or replace function public\.record_api_key_usage/i);
     expect(sql).toMatch(/create or replace function public\.reset_api_key_usage/i);
+    expect(sql).toMatch(/revoke all on function public\.record_api_key_usage[\s\S]*from public, anon, authenticated/i);
+    expect(sql).toMatch(/grant execute on function public\.record_api_key_usage[\s\S]*to service_role/i);
+    expect(sql).toMatch(/revoke all on function public\.reset_api_key_usage[\s\S]*from public, anon, authenticated/i);
+    expect(sql).toMatch(/grant execute on function public\.reset_api_key_usage[\s\S]*to service_role/i);
   });
 });

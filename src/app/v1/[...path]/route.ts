@@ -4,7 +4,7 @@ import { getSupabaseAdmin, type ApiKeyRow } from '@/lib/supabase';
 import {
   CORS_HEADERS,
   buildUpstreamUrl,
-  createSseUsageTransformStream,
+  createTrackedSseStream,
   extractBearerKey,
   extractUsageFromObject,
   injectStreamUsageOption,
@@ -21,31 +21,22 @@ type RouteContext = {
   params: Promise<{ path: string[] }> | { path: string[] };
 };
 
-const STRIPPED_RESPONSE_HEADERS = new Set([
-  'connection',
-  'keep-alive',
-  'transfer-encoding',
-  'content-encoding',
-  'content-length',
-  'set-cookie',
-  'www-authenticate',
-  'server',
-  'x-powered-by',
-  'via',
+const SAFE_RESPONSE_HEADERS = new Set([
+  'content-type',
+  'cache-control',
+  'retry-after',
+  'openai-version',
+  'openai-processing-ms',
+  'x-request-id',
 ]);
 
 function copySafeResponseHeaders(upstreamHeaders: Headers): Headers {
   const out = new Headers();
   upstreamHeaders.forEach((value, key) => {
     const lower = key.toLowerCase();
-    if (
-      STRIPPED_RESPONSE_HEADERS.has(lower) ||
-      lower.startsWith('x-upstream') ||
-      lower.startsWith('cf-')
-    ) {
-      return;
+    if (SAFE_RESPONSE_HEADERS.has(lower) || lower.startsWith('x-ratelimit-')) {
+      out.set(key, value);
     }
-    out.set(key, value);
   });
   for (const [k, v] of Object.entries(CORS_HEADERS)) {
     out.set(k, v);
@@ -189,6 +180,7 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
       method: request.method,
       headers: upstreamHeaders,
       body: requestBody,
+      signal: request.signal,
     });
   } catch {
     const latencyMs = Date.now() - startedAt;
@@ -228,7 +220,7 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
 
   const upstreamContentType = upstreamResponse.headers.get('content-type') ?? '';
   if (upstreamContentType.toLowerCase().includes('text/event-stream') && upstreamResponse.body) {
-    const transform = createSseUsageTransformStream(async (stats) => {
+    const trackedStream = createTrackedSseStream(upstreamResponse.body, async (stats) => {
       await recordUsageSafe({
         apiKeyId: validation.key.id,
         method: request.method,
@@ -247,7 +239,7 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
     responseHeaders.set('Content-Type', 'text/event-stream; charset=utf-8');
     responseHeaders.set('Cache-Control', 'no-cache, no-transform');
 
-    return new Response(upstreamResponse.body.pipeThrough(transform), {
+    return new Response(trackedStream, {
       status: upstreamResponse.status,
       headers: responseHeaders,
     });

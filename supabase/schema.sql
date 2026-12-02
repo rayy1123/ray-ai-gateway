@@ -130,3 +130,13 @@ begin
   returning *;
 end;
 $$;
+
+revoke all on function public.record_api_key_usage(
+  uuid, text, text, text, boolean, integer, integer, integer, integer, integer, text
+) from public, anon, authenticated;
+grant execute on function public.record_api_key_usage(
+  uuid, text, text, text, boolean, integer, integer, integer, integer, integer, text
+) to service_role;
+
+revoke all on function public.reset_api_key_usage(uuid) from public, anon, authenticated;
+grant execute on function public.reset_api_key_usage(uuid) to service_role;

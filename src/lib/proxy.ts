@@ -38,6 +38,7 @@ const STRIPPED_REQUEST_HEADERS = new Set([
   'accept-encoding',
   'authorization',
   'x-api-key',
+  'cookie',
 ]);
 
 export function openAiErrorResponse(
@@ -224,6 +225,15 @@ export function maskUpstreamError(status: number): ProxyErrorDescriptor | null {
         'Layanan Ray AI sedang mengalami gangguan otentikasi sementara. Silakan coba lagi atau hubungi admin Geraikita.',
     };
   }
+  if (status >= 500) {
+    return {
+      status: status === 503 ? 503 : 502,
+      type: 'api_error',
+      code: 'upstream_unavailable',
+      message:
+        'Layanan Ray AI sedang mengalami gangguan sementara. Silakan coba beberapa saat lagi.',
+    };
+  }
   return null;
 }
 
@@ -282,9 +292,7 @@ export function extractUsageFromObject(payload: unknown): ExtractedUsage | null 
   };
 }
 
-export function createSseUsageTransformStream(
-  onComplete: (stats: ExtractedUsage) => Promise<void> | void
-): TransformStream<Uint8Array, Uint8Array> {
+function createSseUsageTracker() {
   const decoder = new TextDecoder();
   let lineBuffer = '';
   let capturedModel: string | null = null;
@@ -320,9 +328,8 @@ export function createSseUsageTransformStream(
     }
   };
 
-  return new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      controller.enqueue(chunk);
+  return {
+    push(chunk: Uint8Array) {
       lineBuffer += decoder.decode(chunk, { stream: true });
       const lines = lineBuffer.split('\n');
       lineBuffer = lines.pop() ?? '';
@@ -330,23 +337,86 @@ export function createSseUsageTransformStream(
         processLine(line);
       }
     },
-    async flush() {
+    finish(): ExtractedUsage {
       lineBuffer += decoder.decode();
       if (lineBuffer.trim()) {
         for (const line of lineBuffer.split('\n')) {
           processLine(line);
         }
+        lineBuffer = '';
       }
+      return {
+        model: capturedModel,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+      };
+    },
+  };
+}
+
+export function createSseUsageTransformStream(
+  onComplete: (stats: ExtractedUsage) => Promise<void> | void
+): TransformStream<Uint8Array, Uint8Array> {
+  const tracker = createSseUsageTracker();
+  return new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      controller.enqueue(chunk);
+      tracker.push(chunk);
+    },
+    async flush() {
       try {
-        await onComplete({
-          model: capturedModel,
-          promptTokens,
-          completionTokens,
-          totalTokens,
-        });
+        await onComplete(tracker.finish());
       } catch {
         // Usage logging errors must never break the buyer stream
       }
+    },
+  });
+}
+
+export function createTrackedSseStream(
+  upstreamBody: ReadableStream<Uint8Array>,
+  onComplete: (stats: ExtractedUsage) => Promise<void> | void
+): ReadableStream<Uint8Array> {
+  const tracker = createSseUsageTracker();
+  const reader = upstreamBody.getReader();
+  let finalized = false;
+
+  const finalize = async () => {
+    if (finalized) return;
+    finalized = true;
+    try {
+      await onComplete(tracker.finish());
+    } catch {
+      // Usage logging errors must never break stream teardown
+    }
+  };
+
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { value, done } = await reader.read();
+        if (done) {
+          await finalize();
+          controller.close();
+          return;
+        }
+        if (value) {
+          controller.enqueue(value);
+          tracker.push(value);
+        }
+      } catch (err) {
+        await finalize();
+        controller.error(err);
+      }
+    },
+    async cancel(reason) {
+      try {
+        await reader.cancel(reason);
+      } catch {
+        // Ignore upstream reader cancel errors
+      }
+      await finalize();
     },
   });
 }

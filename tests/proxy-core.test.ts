@@ -8,6 +8,7 @@ import {
   maskUpstreamError,
   extractUsageFromObject,
   createSseUsageTransformStream,
+  createTrackedSseStream,
 } from '@/lib/proxy';
 import type { ApiKeyRow } from '@/lib/supabase';
 
@@ -60,10 +61,11 @@ describe('upstream URL, headers, body injection, and error masking', () => {
       .toBe('https://ai.geraikita.com/v1/models');
   });
 
-  it('strips buyer authorization/hop-by-hop headers and injects upstream bearer', () => {
+  it('strips buyer authorization, cookie, and hop-by-hop headers and injects upstream bearer', () => {
     const headers = prepareUpstreamHeaders(
       new Headers({
         authorization: 'Bearer ray-123',
+        cookie: 'ray_admin_session=secret',
         host: 'ray.example.com',
         'content-type': 'application/json',
         'content-length': '42',
@@ -72,6 +74,7 @@ describe('upstream URL, headers, body injection, and error masking', () => {
       'sk-upstream-secret'
     );
     expect(headers.get('authorization')).toBe('Bearer sk-upstream-secret');
+    expect(headers.get('cookie')).toBeNull();
     expect(headers.get('x-api-key')).toBeNull();
     expect(headers.get('host')).toBeNull();
     expect(headers.get('content-length')).toBeNull();
@@ -99,9 +102,12 @@ describe('upstream URL, headers, body injection, and error masking', () => {
     expect(invalid.isStream).toBe(false);
   });
 
-  it('masks upstream 401/403 as neutral 503 Ray AI error', () => {
+  it('masks upstream 401/403 and 5xx errors as neutral Ray AI errors', () => {
     expect(maskUpstreamError(401)).toMatchObject({ status: 503, code: 'upstream_auth_unavailable' });
     expect(maskUpstreamError(403)).toMatchObject({ status: 503, code: 'upstream_auth_unavailable' });
+    expect(maskUpstreamError(500)).toMatchObject({ status: 502, code: 'upstream_unavailable' });
+    expect(maskUpstreamError(502)).toMatchObject({ status: 502, code: 'upstream_unavailable' });
+    expect(maskUpstreamError(503)).toMatchObject({ status: 503, code: 'upstream_unavailable' });
     expect(maskUpstreamError(400)).toBeNull();
     expect(maskUpstreamError(429)).toBeNull();
   });
@@ -151,6 +157,32 @@ describe('SSE pass-through TransformStream', () => {
       promptTokens: 11,
       completionTokens: 4,
       totalTokens: 15,
+    });
+  });
+
+  it('calls onComplete once when downstream client cancels SSE stream mid-flight', async () => {
+    const onComplete = vi.fn();
+    const enc = new TextEncoder();
+    const upstreamStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          enc.encode('data: {"id":"1","model":"gpt-4o","choices":[{"delta":{"content":"hi"}}]}\n\n')
+        );
+      },
+    });
+
+    const tracked = createTrackedSseStream(upstreamStream, onComplete);
+    const reader = tracked.getReader();
+    const first = await reader.read();
+    expect(first.done).toBe(false);
+
+    await reader.cancel('client disconnected');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledWith({
+      model: 'gpt-4o',
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
     });
   });
 });

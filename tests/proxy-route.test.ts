@@ -196,4 +196,61 @@ describe('/v1/[...path] Edge proxy route', () => {
       })
     );
   });
+
+  it('masks upstream 500 error body and strips upstream-identifying response headers', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response('<html>Upstream crash at ai.geraikita.com</html>', {
+        status: 500,
+        headers: {
+          'content-type': 'text/html',
+          'x-served-by': 'internal-upstream-node',
+          'x-oneapi-request-id': 'leak-123',
+        },
+      })
+    );
+
+    const res = await POST(
+      new Request('https://ray.example.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ray-validkey1234567890',
+          cookie: 'ray_admin_session=should-not-forward',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ model: 'gpt-4o', messages: [{ role: 'user', content: 'hi' }] }),
+      }),
+      { params: Promise.resolve({ path: ['chat', 'completions'] }) }
+    );
+
+    expect(res.status).toBe(502);
+    expect(res.headers.get('x-served-by')).toBeNull();
+    expect(res.headers.get('x-oneapi-request-id')).toBeNull();
+    const text = await res.text();
+    expect(text).not.toContain('ai.geraikita.com');
+    expect(JSON.parse(text).error.code).toBe('upstream_unavailable');
+  });
+
+  it('strips non-allowlisted upstream headers even on 200 OK responses', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ object: 'list', data: [] }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'x-litellm-version': '1.0.0',
+          'x-ratelimit-remaining-requests': '99',
+        },
+      })
+    );
+
+    const res = await GET(
+      new Request('https://ray.example.com/v1/models', {
+        headers: { authorization: 'Bearer ray-validkey1234567890' },
+      }),
+      { params: Promise.resolve({ path: ['models'] }) }
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-litellm-version')).toBeNull();
+    expect(res.headers.get('x-ratelimit-remaining-requests')).toBe('99');
+  });
 });
