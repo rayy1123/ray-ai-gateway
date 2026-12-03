@@ -490,6 +490,12 @@ export function AdminDashboard() {
                           <div className="mt-0.5 font-mono text-xs text-slate-500">
                             {item.key_prefix}
                           </div>
+                          <div className="mt-0.5 text-[11px] text-slate-500">
+                            Upstream:{' '}
+                            <span className="font-mono text-slate-700">
+                              {item.upstream_key_prefix ?? 'Default Env'}
+                            </span>
+                          </div>
                           {item.notes && (
                             <div className="mt-1 max-w-xs truncate text-xs text-slate-500">
                               {item.notes}

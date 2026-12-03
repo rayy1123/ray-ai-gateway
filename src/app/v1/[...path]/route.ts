@@ -1,5 +1,5 @@
-import { getUpstreamConfig } from '@/lib/env';
-import { hashApiKey } from '@/lib/crypto';
+import { getSessionSecret, getUpstreamConfig } from '@/lib/env';
+import { decryptSecret, hashApiKey } from '@/lib/crypto';
 import { getSupabaseAdmin, type ApiKeyRow } from '@/lib/supabase';
 import {
   CORS_HEADERS,
@@ -140,15 +140,31 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
   const reqUrl = new URL(request.url);
 
   let upstreamBaseUrl: string;
-  let upstreamApiKey: string;
+  let upstreamApiKey: string | null = null;
   try {
     const cfg = getUpstreamConfig();
     upstreamBaseUrl = cfg.baseUrl;
-    upstreamApiKey = cfg.apiKey;
+    if (validation.key.upstream_key_encrypted) {
+      upstreamApiKey = await decryptSecret(
+        validation.key.upstream_key_encrypted,
+        getSessionSecret()
+      );
+    } else {
+      upstreamApiKey = cfg.apiKey;
+    }
   } catch {
     return openAiErrorResponse(
       503,
       'Konfigurasi gateway Ray AI belum lengkap. Hubungi admin Geraikita.',
+      'service_unavailable_error',
+      'gateway_misconfigured'
+    );
+  }
+
+  if (!upstreamApiKey) {
+    return openAiErrorResponse(
+      503,
+      'Upstream API key untuk key Ray AI ini belum diatur. Hubungi admin Geraikita.',
       'service_unavailable_error',
       'gateway_misconfigured'
     );

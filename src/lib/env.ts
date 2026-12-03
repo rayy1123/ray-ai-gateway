@@ -1,6 +1,6 @@
 export interface UpstreamConfig {
   baseUrl: string;
-  apiKey: string;
+  apiKey: string | null;
 }
 
 export interface SupabaseConfig {
@@ -23,7 +23,7 @@ function requireEnv(name: string): string {
 
 export function getUpstreamConfig(): UpstreamConfig {
   const rawBaseUrl = requireEnv('UPSTREAM_BASE_URL');
-  const apiKey = requireEnv('UPSTREAM_API_KEY');
+  const apiKey = process.env.UPSTREAM_API_KEY?.trim() || null;
   return {
     baseUrl: rawBaseUrl.replace(/\/+$/, ''),
     apiKey,
@@ -42,4 +42,8 @@ export function getAdminConfig(): AdminConfig {
     password: requireEnv('ADMIN_PASSWORD'),
     sessionSecret: requireEnv('ADMIN_SESSION_SECRET'),
   };
+}
+
+export function getSessionSecret(): string {
+  return requireEnv('ADMIN_SESSION_SECRET');
 }

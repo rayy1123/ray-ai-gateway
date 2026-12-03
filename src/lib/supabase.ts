@@ -7,6 +7,8 @@ export interface ApiKeyRow {
   notes: string | null;
   key_hash: string;
   key_prefix: string;
+  upstream_key_encrypted?: string | null;
+  upstream_key_prefix?: string | null;
   is_active: boolean;
   expires_at: string | null;
   max_requests: number | null;

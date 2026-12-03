@@ -96,6 +96,7 @@ describe('admin API routes', () => {
           name: 'Budi OpenCode',
           maxRequests: 500,
           maxTokens: 1000000,
+          upstreamApiKey: 'gk-budi-secret-9999',
         }),
       })
     );
@@ -104,7 +105,10 @@ describe('admin API routes', () => {
     const json = await res.json();
     expect(json.rawKey).toMatch(/^ray-[A-Za-z0-9]{40,}$/);
     expect(insertedPayloads[0].key_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(insertedPayloads[0].upstream_key_prefix).toBe('gk-budi...9999');
+    expect(typeof insertedPayloads[0].upstream_key_encrypted).toBe('string');
     expect(JSON.stringify(insertedPayloads[0])).not.toContain(json.rawKey);
+    expect(JSON.stringify(insertedPayloads[0])).not.toContain('gk-budi-secret-9999');
   });
 
   it('supports update, reset_usage, regenerate, and delete on /api/admin/keys/[id]', async () => {

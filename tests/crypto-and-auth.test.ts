@@ -3,6 +3,9 @@ import {
   hashApiKey,
   generateRayApiKey,
   formatKeyPrefix,
+  formatSecretPrefix,
+  encryptSecret,
+  decryptSecret,
   constantTimeEqual,
   signAdminSession,
   verifyAdminSession,
@@ -40,6 +43,17 @@ describe('crypto helpers', () => {
     expect(constantTimeEqual('abc123', 'abc123')).toBe(true);
     expect(constantTimeEqual('abc123', 'abc124')).toBe(false);
     expect(constantTimeEqual('abc', 'abcd')).toBe(false);
+  });
+
+  it('encrypts and decrypts per-key upstream secrets with AES-GCM and masks prefix', async () => {
+    const secret = 'session-secret-for-aes-gcm-32chars';
+    const rawUpstream = 'gk-buyer-unique-secret-987654321';
+    expect(formatSecretPrefix(rawUpstream)).toBe('gk-buye...4321');
+
+    const encrypted = await encryptSecret(rawUpstream, secret);
+    expect(encrypted).not.toContain(rawUpstream);
+    expect(await decryptSecret(encrypted, secret)).toBe(rawUpstream);
+    await expect(decryptSecret(encrypted, 'wrong-secret')).rejects.toThrow();
   });
 });
 

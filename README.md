@@ -51,9 +51,9 @@ npm run build
 1. Push repository ini ke GitHub/GitLab/Bitbucket dan import ke Vercel.
 2. Tambahkan Environment Variables berikut di **Vercel Project Settings → Environment Variables**:
    - `UPSTREAM_BASE_URL` = `https://ai.geraikita.com/v1`
-   - `UPSTREAM_API_KEY` = API key upstream Anda
+   - `UPSTREAM_API_KEY` = *(opsional)* API key `gk-...` default jika suatu key `ray-...` tidak dipasangkan key upstream khusus di dashboard
    - `SUPABASE_URL` = URL project Supabase
-   - `SUPABASE_SERVICE_ROLE_KEY` = service role key Supabase
+   - `SUPABASE_SERVICE_ROLE_KEY` = service role / secret key Supabase
    - `ADMIN_PASSWORD` = password login `/admin`
-   - `ADMIN_SESSION_SECRET` = string acak panjang (>= 32 karakter) untuk signing cookie
+   - `ADMIN_SESSION_SECRET` = string acak panjang (>= 32 karakter) untuk signing cookie & enkripsi key upstream per pembeli
 3. Deploy — endpoint `https://<domain-anda>/v1` langsung siap dipakai di OpenCode (`opencode.json`) dan client OpenAI-compatible lainnya.

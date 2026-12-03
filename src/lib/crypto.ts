@@ -37,12 +37,68 @@ export async function hashApiKey(rawKey: string): Promise<string> {
   return bytesToHex(new Uint8Array(digest));
 }
 
-export function formatKeyPrefix(rawKey: string): string {
-  const body = rawKey.startsWith('ray-') ? rawKey.slice(4) : rawKey;
-  if (body.length <= 8) {
-    return `ray-${body}`;
+export function formatSecretPrefix(rawSecret: string): string {
+  const trimmed = rawSecret.trim();
+  const dashIdx = trimmed.indexOf('-');
+  if (dashIdx > 0 && dashIdx < 8) {
+    const prefix = trimmed.slice(0, dashIdx + 1);
+    const body = trimmed.slice(dashIdx + 1);
+    if (body.length <= 8) {
+      return `${prefix}${body}`;
+    }
+    return `${prefix}${body.slice(0, 4)}...${body.slice(-4)}`;
   }
-  return `ray-${body.slice(0, 4)}...${body.slice(-4)}`;
+  if (trimmed.length <= 8) {
+    return trimmed;
+  }
+  return `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}`;
+}
+
+export function formatKeyPrefix(rawKey: string): string {
+  return formatSecretPrefix(rawKey);
+}
+
+async function importAesKey(secret: string): Promise<CryptoKey> {
+  const rawHash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+  return crypto.subtle.importKey('raw', rawHash, { name: 'AES-GCM' }, false, [
+    'encrypt',
+    'decrypt',
+  ]);
+}
+
+export async function encryptSecret(plaintext: string, secret: string): Promise<string> {
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const key = await importAesKey(secret);
+  const cipherBuf = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(plaintext)
+  );
+  return `v1.${bytesToHex(iv)}.${bytesToHex(new Uint8Array(cipherBuf))}`;
+}
+
+export async function decryptSecret(encrypted: string, secret: string): Promise<string> {
+  const parts = encrypted.split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') {
+    throw new Error('Invalid encrypted secret format');
+  }
+  const iv = hexToBytes(parts[1]);
+  const cipherBytes = hexToBytes(parts[2]);
+  if (!iv || !cipherBytes || iv.length !== 12) {
+    throw new Error('Malformed encrypted secret payload');
+  }
+  const key = await importAesKey(secret);
+  const ivCopy = new Uint8Array(iv.length);
+  ivCopy.set(iv);
+  const cipherCopy = new Uint8Array(cipherBytes.length);
+  cipherCopy.set(cipherBytes);
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: ivCopy },
+    key,
+    cipherCopy
+  );
+  return new TextDecoder().decode(plainBuf);
 }
 
 export function generateRayApiKey(length = 48): { rawKey: string; keyPrefix: string } {

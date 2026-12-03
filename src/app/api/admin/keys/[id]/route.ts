@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApiAuth } from '@/lib/admin-auth';
 import {
+  buildEncryptedUpstreamFields,
   parseOptionalExpiresAt,
   parseOptionalNonNegativeInt,
 } from '@/lib/admin-validation';
@@ -8,7 +9,7 @@ import { generateRayApiKey, hashApiKey } from '@/lib/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
 const PUBLIC_KEY_COLUMNS =
-  'id, name, notes, key_prefix, is_active, expires_at, max_requests, max_tokens, used_requests, used_prompt_tokens, used_completion_tokens, used_total_tokens, last_used_at, created_at, updated_at';
+  'id, name, notes, key_prefix, upstream_key_prefix, is_active, expires_at, max_requests, max_tokens, used_requests, used_prompt_tokens, used_completion_tokens, used_total_tokens, last_used_at, created_at, updated_at';
 
 type RouteContext = {
   params: Promise<{ id: string }> | { id: string };
@@ -45,8 +46,13 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
       if (!row) {
         return NextResponse.json({ error: 'API key tidak ditemukan.' }, { status: 404 });
       }
-      const { key_hash: _omitHash, ...safeRow } = row as Record<string, unknown>;
+      const {
+        key_hash: _omitHash,
+        upstream_key_encrypted: _omitUpstream,
+        ...safeRow
+      } = row as Record<string, unknown>;
       void _omitHash;
+      void _omitUpstream;
       return NextResponse.json({ key: safeRow });
     }
 
@@ -110,6 +116,17 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
       const parsed = parseOptionalExpiresAt(body.expiresAt);
       if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
       updates.expires_at = parsed.value;
+    }
+
+    if (body.clearUpstreamApiKey === true) {
+      updates.upstream_key_encrypted = null;
+      updates.upstream_key_prefix = null;
+    } else if ('upstreamApiKey' in body) {
+      const encryptedUpstream = await buildEncryptedUpstreamFields(body.upstreamApiKey);
+      if (encryptedUpstream) {
+        updates.upstream_key_encrypted = encryptedUpstream.upstream_key_encrypted;
+        updates.upstream_key_prefix = encryptedUpstream.upstream_key_prefix;
+      }
     }
 
     const { data, error } = await supabase

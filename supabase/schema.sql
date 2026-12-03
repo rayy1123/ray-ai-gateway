@@ -9,6 +9,8 @@ create table if not exists public.api_keys (
   notes text,
   key_hash text not null unique,
   key_prefix text not null,
+  upstream_key_encrypted text,
+  upstream_key_prefix text,
   is_active boolean not null default true,
   expires_at timestamptz,
   max_requests bigint,
@@ -23,6 +25,9 @@ create table if not exists public.api_keys (
   constraint api_keys_max_requests_non_negative check (max_requests is null or max_requests >= 0),
   constraint api_keys_max_tokens_non_negative check (max_tokens is null or max_tokens >= 0)
 );
+
+alter table public.api_keys add column if not exists upstream_key_encrypted text;
+alter table public.api_keys add column if not exists upstream_key_prefix text;
 
 create table if not exists public.usage_logs (
   id uuid primary key default gen_random_uuid(),
