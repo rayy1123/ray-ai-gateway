@@ -1,13 +1,16 @@
 import { redirect } from 'next/navigation';
-import { isAdminAuthenticated } from '@/lib/admin-auth';
+import { getServerAuthSession } from '@/lib/admin-auth';
 import { AdminDashboard } from '@/components/AdminDashboard';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPage() {
-  const authenticated = await isAdminAuthenticated();
-  if (!authenticated) {
-    redirect('/admin/login');
+  const session = await getServerAuthSession();
+  if (!session) {
+    redirect('/login');
+  }
+  if (session.role !== 'admin') {
+    redirect('/dashboard');
   }
 
   return <AdminDashboard />;

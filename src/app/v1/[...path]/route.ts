@@ -1,5 +1,5 @@
-import { getUpstreamConfig } from '@/lib/env';
-import { hashApiKey } from '@/lib/crypto';
+import { getSessionSecret, getUpstreamConfig } from '@/lib/env';
+import { decryptSecret, hashApiKey } from '@/lib/crypto';
 import { getSupabaseAdmin, type ApiKeyRow } from '@/lib/supabase';
 import {
   CORS_HEADERS,
@@ -139,16 +139,66 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
   const gatewayPath = `/v1/${pathSegments.join('/')}`;
   const reqUrl = new URL(request.url);
 
+  if (request.method === 'GET' && pathSegments.length === 1 && pathSegments[0] === 'balance') {
+    const k = validation.key;
+    const remainingRequests =
+      k.max_requests === null ? null : Math.max(0, k.max_requests - k.used_requests);
+    const remainingTokens =
+      k.max_tokens === null ? null : Math.max(0, k.max_tokens - k.used_total_tokens);
+    return new Response(
+      JSON.stringify({
+        object: 'ray.balance',
+        key_prefix: k.key_prefix,
+        name: k.name,
+        status: 'active',
+        expires_at: k.expires_at,
+        requests: {
+          used: k.used_requests,
+          max: k.max_requests,
+          remaining: remainingRequests,
+        },
+        tokens: {
+          used: k.used_total_tokens,
+          max: k.max_tokens,
+          remaining: remainingTokens,
+        },
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          ...CORS_HEADERS,
+        },
+      }
+    );
+  }
+
   let upstreamBaseUrl: string;
-  let upstreamApiKey: string;
+  let upstreamApiKey: string | null = null;
   try {
     const cfg = getUpstreamConfig();
     upstreamBaseUrl = cfg.baseUrl;
-    upstreamApiKey = cfg.apiKey;
+    if (validation.key.upstream_key_encrypted) {
+      upstreamApiKey = await decryptSecret(
+        validation.key.upstream_key_encrypted,
+        getSessionSecret()
+      );
+    } else {
+      upstreamApiKey = cfg.apiKey;
+    }
   } catch {
     return openAiErrorResponse(
       503,
-      'Konfigurasi gateway Ray AI belum lengkap. Hubungi admin Geraikita.',
+      'Layanan Ray AI belum siap menerima permintaan. Silakan hubungi tim support Ray AI.',
+      'service_unavailable_error',
+      'gateway_misconfigured'
+    );
+  }
+
+  if (!upstreamApiKey) {
+    return openAiErrorResponse(
+      503,
+      'API key Anda belum terhubung ke layanan model. Silakan hubungi tim support Ray AI.',
       'service_unavailable_error',
       'gateway_misconfigured'
     );
@@ -196,7 +246,7 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
     });
     return openAiErrorResponse(
       502,
-      'Gateway Ray AI gagal menghubungi layanan AI. Silakan coba beberapa saat lagi.',
+      'Layanan Ray AI sedang tidak dapat dihubungi. Silakan coba beberapa saat lagi.',
       'api_error',
       'upstream_network_error'
     );

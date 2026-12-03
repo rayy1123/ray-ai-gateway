@@ -15,9 +15,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Ray AI — OpenAI-Compatible API Gateway by Geraikita',
+  title: 'Ray AI — All-Model AI API Platform',
   description:
-    'Dokumentasi integrasi OpenCode, cURL, dan PowerShell serta manajemen API key Ray AI untuk pelanggan Geraikita.',
+    'Satu API key OpenAI-compatible untuk mengakses berbagai model AI unggulan dengan streaming SSE real-time dan integrasi instan ke OpenCode, IDE, dan SDK.',
 };
 
 export default function RootLayout({

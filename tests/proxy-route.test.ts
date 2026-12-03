@@ -253,4 +253,39 @@ describe('/v1/[...path] Edge proxy route', () => {
     expect(res.headers.get('x-litellm-version')).toBeNull();
     expect(res.headers.get('x-ratelimit-remaining-requests')).toBe('99');
   });
+
+  it('uses per-key encrypted upstream_api_key when present without needing global UPSTREAM_API_KEY', async () => {
+    delete process.env.UPSTREAM_API_KEY;
+    process.env.ADMIN_SESSION_SECRET = 'session-secret-0123456789abcdef';
+    const { encryptSecret } = await import('@/lib/crypto');
+    const encrypted = await encryptSecret('gk-per-buyer-secret-123', process.env.ADMIN_SESSION_SECRET);
+
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: {
+        ...activeKey,
+        upstream_key_encrypted: encrypted,
+        upstream_key_prefix: 'gk-per-...-123',
+      },
+      error: null,
+    });
+
+    const fetchSpy = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ object: 'list', data: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    globalThis.fetch = fetchSpy;
+
+    const res = await GET(
+      new Request('https://ray.example.com/v1/models', {
+        headers: { authorization: 'Bearer ray-validkey1234567890' },
+      }),
+      { params: Promise.resolve({ path: ['models'] }) }
+    );
+
+    expect(res.status).toBe(200);
+    const [, calledInit] = fetchSpy.mock.calls[0];
+    expect((calledInit.headers as Headers).get('authorization')).toBe('Bearer gk-per-buyer-secret-123');
+  });
 });

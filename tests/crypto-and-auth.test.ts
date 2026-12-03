@@ -3,9 +3,16 @@ import {
   hashApiKey,
   generateRayApiKey,
   formatKeyPrefix,
+  formatSecretPrefix,
+  encryptSecret,
+  decryptSecret,
+  hashPassword,
+  verifyPassword,
   constantTimeEqual,
   signAdminSession,
   verifyAdminSession,
+  signAuthSession,
+  verifyAuthSession,
 } from '@/lib/crypto';
 import {
   ADMIN_SESSION_COOKIE,
@@ -40,6 +47,43 @@ describe('crypto helpers', () => {
     expect(constantTimeEqual('abc123', 'abc123')).toBe(true);
     expect(constantTimeEqual('abc123', 'abc124')).toBe(false);
     expect(constantTimeEqual('abc', 'abcd')).toBe(false);
+  });
+
+  it('encrypts and decrypts per-key upstream secrets with AES-GCM and masks prefix', async () => {
+    const secret = 'session-secret-for-aes-gcm-32chars';
+    const rawUpstream = 'gk-buyer-unique-secret-987654321';
+    expect(formatSecretPrefix(rawUpstream)).toBe('gk-buye...4321');
+
+    const encrypted = await encryptSecret(rawUpstream, secret);
+    expect(encrypted).not.toContain(rawUpstream);
+    expect(await decryptSecret(encrypted, secret)).toBe(rawUpstream);
+    await expect(decryptSecret(encrypted, 'wrong-secret')).rejects.toThrow();
+  });
+
+  it('hashes and verifies customer passwords with PBKDF2 and signs role-scoped sessions', async () => {
+    const pwHash = await hashPassword('CustomerPass123!');
+    expect(pwHash).toMatch(/^pbkdf2\./);
+    expect(await verifyPassword('CustomerPass123!', pwHash)).toBe(true);
+    expect(await verifyPassword('WrongPass', pwHash)).toBe(false);
+
+    const secret = 'session-secret-for-roles-32chars!!';
+    const custToken = await signAuthSession(
+      { role: 'customer', customerId: 'cust-1', email: 'budi@mail.com', name: 'Budi' },
+      secret,
+      3600
+    );
+    const verified = await verifyAuthSession(custToken, secret);
+    expect(verified).toMatchObject({
+      role: 'customer',
+      customerId: 'cust-1',
+      email: 'budi@mail.com',
+      name: 'Budi',
+    });
+    expect(await verifyAdminSession(custToken, secret)).toBe(false);
+
+    const adminToken = await signAuthSession({ role: 'admin' }, secret, 3600);
+    expect(await verifyAuthSession(adminToken, secret)).toMatchObject({ role: 'admin' });
+    expect(await verifyAdminSession(adminToken, secret)).toBe(true);
   });
 });
 

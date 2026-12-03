@@ -1,7 +1,17 @@
+import Link from 'next/link';
 import { headers } from 'next/headers';
-import { ShieldCheck, Radio, KeyRound } from 'lucide-react';
+import { Layers, ShieldCheck, Radio, PlugZap, ArrowRight } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { CodeTabs } from '@/components/CodeTabs';
+import { ModelCatalogTable } from '@/components/ModelCatalogTable';
+import {
+  DEFAULT_MARKUP_PERCENT,
+  DEFAULT_USD_TO_IDR,
+  applyPriceMarkup,
+  formatIdrFromUsd,
+  formatUsd,
+  getPopularModels,
+} from '@/lib/models-catalog';
 
 async function resolveRequestOrigin(): Promise<string> {
   const hdrs = await headers();
@@ -12,6 +22,7 @@ async function resolveRequestOrigin(): Promise<string> {
 
 export default async function HomePage() {
   const origin = await resolveRequestOrigin();
+  const popularModels = getPopularModels();
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
@@ -19,56 +30,155 @@ export default async function HomePage() {
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <section className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-            OpenAI-Compatible API Gateway
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            All-Model OpenAI-Compatible API · by Ratechs
           </div>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Hubungkan OpenCode dan client AI Anda ke Ray AI dalam hitungan detik
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.15]">
+            Satu API Key untuk Mengakses Semua Model AI
           </h1>
-          <p className="mt-4 text-base leading-7 text-slate-600">
-            Gunakan API key pribadi berawalan <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">ray-...</code> dari admin Geraikita untuk mengakses seluruh model AI dengan dukungan penuh streaming Server-Sent Events (SSE).
+          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+            Gunakan satu API key <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">ray-...</code> untuk mengakses model coding, reasoning, chat, dan multimodal terbaik melalui endpoint standar OpenAI dengan streaming SSE real-time dan isi ulang kuota praktis via QRIS.
           </p>
+
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link
+              href="/register"
+              className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+            >
+              Daftar &amp; Buat API Key
+            </Link>
+            <Link
+              href="/login"
+              className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+            >
+              Login ke Dashboard
+            </Link>
+            <Link
+              href="/cek-saldo"
+              className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            >
+              Cek Kuota Key
+            </Link>
+          </div>
         </section>
 
-        <section className="mt-10 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <section className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <KeyRound className="h-4 w-4" />
+              <Layers className="h-4 w-4" />
             </div>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">1. Siapkan Key ray-...</h2>
+            <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
+              79+ Model dalam Satu Key
+            </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-600">
-              Dapatkan API key pribadi dari admin Geraikita. Simpan dengan aman di konfigurasi lokal Anda.
+              Claude, GPT, Gemini, DeepSeek, Qwen, Kimi, hingga GLM dalam satu API key terpadu.
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
               <Radio className="h-4 w-4" />
             </div>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">2. Arahkan Base URL</h2>
+            <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
+              Streaming SSE Real-Time
+            </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-600">
-              Set Base URL OpenAI-compatible client ke alamat <code className="font-mono text-xs text-slate-800">/v1</code> Ray AI di bawah ini.
+              Token mengalir langsung tanpa jeda buffering untuk sesi coding yang responsif di IDE maupun CLI.
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <PlugZap className="h-4 w-4" />
+            </div>
+            <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
+              Drop-In OpenAI Compatible
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-slate-600">
+              Langsung kompatibel dengan OpenCode, Cursor, Cline, serta library resmi Python dan Node.js.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
               <ShieldCheck className="h-4 w-4" />
             </div>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">3. Streaming SSE Lancar</h2>
+            <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
+              Pembayaran QRIS Instan
+            </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-600">
-              Mendukung respons real-time tanpa buffering untuk OpenCode, Cursor/CLI, maupun skrip Python &amp; Node.js.
+              Isi kuota kapan saja via QRIS dari seluruh bank &amp; e-wallet Indonesia dengan pencatatan pemakaian akurat.
             </p>
           </div>
         </section>
 
-        <section className="mt-12" aria-labelledby="integration-heading">
+        {/* Popular Models Grid */}
+        <section className="mt-14">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">Model Populer</h2>
+              <p className="mt-0.5 text-sm text-slate-600">
+                Klik model untuk kalkulator estimasi biaya dan contoh kode siap pakai.
+              </p>
+            </div>
+            <a
+              href="#models"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700"
+            >
+              Lihat semua
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {popularModels.map((m) => {
+              const sellReq = applyPriceMarkup(m.baseRequestUsd, DEFAULT_MARKUP_PERCENT);
+              return (
+                <Link
+                  key={m.id}
+                  href={`/model/${m.id}`}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/30"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      {m.family}
+                    </span>
+                    <span className="font-mono text-xs text-slate-500">{m.context}</span>
+                  </div>
+                  <div className="mt-2.5 font-semibold text-slate-900">{m.name}</div>
+                  <div className="mt-0.5 truncate font-mono text-xs text-slate-500">{m.id}</div>
+                  <div className="mt-3 flex items-baseline justify-between border-t border-slate-100 pt-2.5 font-mono text-xs">
+                    <span className="font-semibold text-blue-700">{formatUsd(sellReq)} / req</span>
+                    <span className="text-slate-400">
+                      {formatIdrFromUsd(sellReq, DEFAULT_USD_TO_IDR)}
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <section id="models" className="mt-14 scroll-mt-20" aria-labelledby="models-heading">
           <div className="mb-4">
-            <h2 id="integration-heading" className="text-xl font-semibold text-slate-900">
-              Contoh Konfigurasi &amp; Uji Koneksi
+            <h2 id="models-heading" className="text-xl font-semibold text-slate-900">
+              Daftar Model &amp; Harga Ray AI
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Ganti <code className="font-mono text-slate-800">ray-YOUR_API_KEY</code> dengan API key yang Anda terima dari admin.
+              Transparan per 1M token dan per request—semua model dapat dipanggil menggunakan satu API key <code className="font-mono text-slate-800">ray-...</code>.
+            </p>
+          </div>
+
+          <ModelCatalogTable mode="public" />
+        </section>
+
+        <section id="integrasi" className="mt-14 scroll-mt-20" aria-labelledby="integration-heading">
+          <div className="mb-4">
+            <h2 id="integration-heading" className="text-xl font-semibold text-slate-900">
+              Panduan Integrasi Cepat
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Salin Base URL di bawah ini dan ganti <code className="font-mono text-slate-800">ray-YOUR_API_KEY</code> dengan API key dari dashboard Anda.
             </p>
           </div>
 
@@ -76,7 +186,7 @@ export default async function HomePage() {
         </section>
 
         <section className="mt-14 grid gap-8 border-t border-slate-200 pt-10 lg:grid-cols-2">
-          <div>
+          <div id="endpoint" className="scroll-mt-20">
             <h2 className="text-lg font-semibold text-slate-900">Endpoint yang Didukung</h2>
             <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
               <table className="w-full text-left text-sm">
@@ -91,7 +201,12 @@ export default async function HomePage() {
                   <tr>
                     <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-700">GET</td>
                     <td className="px-4 py-2.5 font-mono text-xs">/v1/models</td>
-                    <td className="px-4 py-2.5">Daftar seluruh model yang tersedia</td>
+                    <td className="px-4 py-2.5">Daftar seluruh model AI yang tersedia</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-700">GET</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">/v1/balance</td>
+                    <td className="px-4 py-2.5">Cek sisa kuota request &amp; token key</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-2.5 font-mono text-xs font-semibold text-emerald-700">POST</td>
@@ -113,9 +228,17 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div>
+          <div id="faq" className="scroll-mt-20">
             <h2 className="text-lg font-semibold text-slate-900">Pertanyaan Umum</h2>
             <dl className="mt-4 space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <dt className="text-sm font-semibold text-slate-900">
+                  Bagaimana cara mulai berlangganan dan membuat API key?
+                </dt>
+                <dd className="mt-1 text-sm leading-6 text-slate-600">
+                  Klik <Link href="/register" className="font-semibold text-blue-600">Daftar</Link>, lakukan pembayaran kuota via QRIS di dashboard akun Anda, lalu buat API key <code className="font-mono text-xs">ray-...</code> secara langsung.
+                </dd>
+              </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <dt className="text-sm font-semibold text-slate-900">
                   Di mana menaruh file opencode.json?
@@ -129,13 +252,41 @@ export default async function HomePage() {
                   Kenapa muncul error 403 atau 429?
                 </dt>
                 <dd className="mt-1 text-sm leading-6 text-slate-600">
-                  Status <code className="font-mono text-xs">403</code> menandakan key dinonaktifkan atau masa aktifnya habis, sedangkan <code className="font-mono text-xs">429</code> berarti kuota request atau token paket Anda telah tercapai. Hubungi admin Geraikita untuk perpanjangan.
+                  Status <code className="font-mono text-xs">403</code> menandakan key nonaktif atau masa aktifnya habis, sedangkan <code className="font-mono text-xs">429</code> berarti kuota paket Anda telah tercapai. Lakukan top up via QRIS di dashboard untuk melanjutkan pemakaian.
                 </dd>
               </div>
             </dl>
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-slate-200 bg-slate-50/70">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-xs text-slate-500 sm:grid-cols-3 sm:px-6">
+          <div>
+            <div className="font-semibold text-slate-900">Ray AI by Ratechs</div>
+            <p className="mt-1.5 leading-5">
+              Platform API All-Model OpenAI-Compatible dengan streaming SSE real-time dan pembayaran QRIS instan.
+            </p>
+          </div>
+          <div>
+            <div className="font-semibold text-slate-900">Produk &amp; Developer</div>
+            <ul className="mt-2 space-y-1.5">
+              <li><Link href="/#models" className="hover:text-slate-800">Model &amp; Harga</Link></li>
+              <li><Link href="/#integrasi" className="hover:text-slate-800">Panduan Integrasi</Link></li>
+              <li><Link href="/cek-saldo" className="hover:text-slate-800">Cek Kuota Key</Link></li>
+              <li><Link href="/status" className="hover:text-slate-800">Status Layanan</Link></li>
+            </ul>
+          </div>
+          <div>
+            <div className="font-semibold text-slate-900">Akun</div>
+            <ul className="mt-2 space-y-1.5">
+              <li><Link href="/login" className="hover:text-slate-800">Login</Link></li>
+              <li><Link href="/register" className="hover:text-slate-800">Daftar Akun</Link></li>
+              <li><Link href="/dashboard" className="hover:text-slate-800">Dashboard Customer</Link></li>
+            </ul>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

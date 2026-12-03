@@ -1,0 +1,635 @@
+'use client';
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import {
+  CheckCircle2,
+  Clock,
+  KeyRound,
+  LogOut,
+  Plus,
+  Power,
+  QrCode,
+  RefreshCw,
+  Trash2,
+  Wallet,
+  XCircle,
+} from 'lucide-react';
+import { Navbar } from '@/components/Navbar';
+import { CodeTabs } from '@/components/CodeTabs';
+import { CreatedKeyModal } from '@/components/CreatedKeyModal';
+import {
+  TOPUP_PACKAGES,
+  formatIdr,
+  type TopupPackagePreset,
+} from '@/lib/models-catalog';
+import {
+  deriveKeyStatus,
+  formatCompactNumber,
+  formatQuotaProgress,
+  type DerivedKeyStatus,
+} from '@/lib/key-status';
+import type { PublicApiKey } from '@/components/KeyFormModal';
+
+interface CustomerProfile {
+  id: string;
+  name: string;
+  email: string;
+  balance_idr: number;
+}
+
+interface CustomerTopupOrder {
+  id: string;
+  package_name: string;
+  amount_idr: number;
+  sender_name: string | null;
+  notes: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_note: string | null;
+  created_at: string;
+}
+
+interface CustomerDashboardProps {
+  initialOrigin: string;
+}
+
+const KEY_STATUS_BADGE: Record<DerivedKeyStatus, { label: string; className: string }> = {
+  active: { label: 'Aktif', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  disabled: { label: 'Nonaktif', className: 'bg-slate-100 text-slate-700 border-slate-200' },
+  expired: { label: 'Kedaluwarsa', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  quota_exceeded: { label: 'Kuota Habis', className: 'bg-red-50 text-red-700 border-red-200' },
+};
+
+export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
+  const router = useRouter();
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+  const [keys, setKeys] = useState<PublicApiKey[]>([]);
+  const [topups, setTopups] = useState<CustomerTopupOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+
+  // Topup form state
+  const [selectedPreset, setSelectedPreset] = useState<TopupPackagePreset>(TOPUP_PACKAGES[1]);
+  const [customAmount, setCustomAmount] = useState('');
+  const [senderName, setSenderName] = useState('');
+  const [topupNotes, setTopupNotes] = useState('');
+  const [submittingTopup, setSubmittingTopup] = useState(false);
+
+  // Create API key form state
+  const [newKeyName, setNewKeyName] = useState('');
+  const [creatingKey, setCreatingKey] = useState(false);
+  const [createdKeyModal, setCreatedKeyModal] = useState<{
+    name: string;
+    rawKey: string;
+  } | null>(null);
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/customer/overview', { cache: 'no-store' });
+      if (res.status === 401) {
+        router.push('/login');
+        return;
+      }
+      const json = (await res.json()) as {
+        customer?: CustomerProfile;
+        keys?: PublicApiKey[];
+        topups?: CustomerTopupOrder[];
+        error?: string;
+      };
+      if (!res.ok) throw new Error(json.error ?? 'Gagal memuat dashboard.');
+      setCustomer(json.customer ?? null);
+      setKeys(json.keys ?? []);
+      setTopups(json.topups ?? []);
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal memuat dashboard.',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void loadOverview();
+  }, [loadOverview]);
+
+  const effectiveAmount =
+    customAmount.trim() !== '' ? Number(customAmount) : selectedPreset.amountIdr;
+
+  const handleSubmitTopup = async (e: FormEvent) => {
+    e.preventDefault();
+    setBanner(null);
+    if (!Number.isInteger(effectiveAmount) || effectiveAmount < 5000) {
+      setBanner({ type: 'error', text: 'Nominal pembayaran QRIS minimal Rp 5.000.' });
+      return;
+    }
+
+    setSubmittingTopup(true);
+    try {
+      const res = await fetch('/api/customer/topups', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          packageName:
+            customAmount.trim() !== '' ? 'Top Up Custom QRIS' : selectedPreset.name,
+          amountIdr: effectiveAmount,
+          senderName: senderName.trim() || null,
+          notes: topupNotes.trim() || null,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? 'Gagal mengirim konfirmasi pembayaran.');
+
+      setCustomAmount('');
+      setSenderName('');
+      setTopupNotes('');
+      setBanner({
+        type: 'success',
+        text: 'Konfirmasi pembayaran QRIS terkirim! Kuota Anda akan aktif setelah diverifikasi.',
+      });
+      await loadOverview();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal mengirim konfirmasi.',
+      });
+    } finally {
+      setSubmittingTopup(false);
+    }
+  };
+
+  const handleCreateKey = async (e: FormEvent) => {
+    e.preventDefault();
+    setBanner(null);
+    if (!newKeyName.trim()) {
+      setBanner({ type: 'error', text: 'Masukkan nama label untuk API key Anda.' });
+      return;
+    }
+
+    setCreatingKey(true);
+    try {
+      const res = await fetch('/api/customer/keys', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: newKeyName.trim() }),
+      });
+      const json = (await res.json()) as { rawKey?: string; error?: string };
+      if (!res.ok || !json.rawKey) {
+        throw new Error(json.error ?? 'Gagal membuat API key.');
+      }
+      setCreatedKeyModal({ name: newKeyName.trim(), rawKey: json.rawKey });
+      setNewKeyName('');
+      await loadOverview();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal membuat API key.',
+      });
+    } finally {
+      setCreatingKey(false);
+    }
+  };
+
+  const handleToggleKey = async (item: PublicApiKey) => {
+    const res = await fetch(`/api/customer/keys/${item.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ isActive: !item.is_active }),
+    });
+    if (res.ok) await loadOverview();
+  };
+
+  const handleRegenerateKey = async (item: PublicApiKey) => {
+    if (!window.confirm(`Buat ulang secret key untuk "${item.name}"? Key lama akan berhenti berfungsi.`)) {
+      return;
+    }
+    const res = await fetch(`/api/customer/keys/${item.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'regenerate' }),
+    });
+    const json = (await res.json()) as { rawKey?: string };
+    if (res.ok && json.rawKey) {
+      setCreatedKeyModal({ name: item.name, rawKey: json.rawKey });
+      await loadOverview();
+    }
+  };
+
+  const handleDeleteKey = async (item: PublicApiKey) => {
+    if (!window.confirm(`Hapus API key "${item.name}"?`)) return;
+    const res = await fetch(`/api/customer/keys/${item.id}`, { method: 'DELETE' });
+    if (res.ok) await loadOverview();
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.push('/login');
+    router.refresh();
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <Navbar
+        active="customer"
+        rightSlot={
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <LogOut className="h-4 w-4 text-slate-500" />
+            Keluar
+          </button>
+        }
+      />
+
+      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Halo, {customer?.name ?? 'Developer'}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Ikuti 3 langkah di bawah ini untuk mengisi kuota QRIS, membuat API key <code className="font-mono text-xs text-slate-800">ray-...</code>, dan mulai memakai semua model.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-2xs">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <Wallet className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-xs font-medium text-slate-500">Saldo Kuota Anda</div>
+              <div className="text-xl font-bold text-slate-900">
+                {formatIdr(customer?.balance_idr ?? 0)}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {banner && (
+          <div
+            role="alert"
+            className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
+              banner.type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border-red-200 bg-red-50 text-red-700'
+            }`}
+          >
+            <span>{banner.text}</span>
+            <button
+              type="button"
+              onClick={() => setBanner(null)}
+              className="text-xs font-semibold underline"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
+        {/* 3-Step Guide Cards */}
+        <section className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              Langkah 1
+            </span>
+            <h2 className="mt-3 text-sm font-semibold text-slate-900">Bayar Kuota via QRIS</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-600">
+              Pilih paket atau nominal, scan QRIS di bawah, lalu kirim konfirmasi transfer.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              Langkah 2
+            </span>
+            <h2 className="mt-3 text-sm font-semibold text-slate-900">Buat API Key ray-...</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-600">
+              Generate API key pribadi Anda dan simpan kodenya di tempat aman.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              Langkah 3
+            </span>
+            <h2 className="mt-3 text-sm font-semibold text-slate-900">Tempel ke OpenCode / IDE</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-600">
+              Salin konfigurasi <code className="font-mono">opencode.json</code> di bagian bawah dan langsung mulai coding.
+            </p>
+          </div>
+        </section>
+
+        {/* Langkah 1: QRIS Payment Section */}
+        <section className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <div className="flex items-center gap-2">
+              <QrCode className="h-5 w-5 text-blue-600" />
+              <h2 className="text-lg font-semibold text-slate-900">
+                Pembayaran Kuota QRIS
+              </h2>
+            </div>
+            <p className="text-xs leading-5 text-slate-600">
+              Scan kode QRIS resmi di bawah ini menggunakan aplikasi e-wallet atau mobile banking apa pun (GoPay, OVO, DANA, ShopeePay, BCA, Mandiri, BRI, dll).
+            </p>
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <Image
+                src="/images/qris-raystore.jpg"
+                alt="QRIS Pembayaran Ray AI - raystore, Service"
+                width={420}
+                height={560}
+                className="mx-auto h-auto w-full max-w-[300px] rounded-lg object-contain"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-5 lg:col-span-7">
+            <form onSubmit={handleSubmitTopup} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700">
+                  Pilih Paket Kuota
+                </label>
+                <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+                  {TOPUP_PACKAGES.map((pkg) => {
+                    const active =
+                      customAmount.trim() === '' && selectedPreset.id === pkg.id;
+                    return (
+                      <button
+                        key={pkg.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPreset(pkg);
+                          setCustomAmount('');
+                        }}
+                        className={`rounded-xl border p-3.5 text-left transition-colors ${
+                          active
+                            ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
+                            : 'border-slate-200 bg-white hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-semibold text-slate-900">
+                            {pkg.name}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-blue-700">
+                            {formatIdr(pkg.amountIdr)}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">{pkg.tagline}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">
+                    Nominal Lain (opsional, min. Rp 5.000)
+                  </label>
+                  <input
+                    type="number"
+                    min={5000}
+                    step={1000}
+                    value={customAmount}
+                    onChange={(e) => setCustomAmount(e.target.value)}
+                    placeholder={`Default: ${selectedPreset.amountIdr}`}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">
+                    Nama Pengirim / E-Wallet
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={senderName}
+                    onChange={(e) => setSenderName(e.target.value)}
+                    placeholder="Contoh: Budi — BCA / GoPay"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700">
+                  Catatan / Referensi Transfer (opsional)
+                </label>
+                <input
+                  type="text"
+                  value={topupNotes}
+                  onChange={(e) => setTopupNotes(e.target.value)}
+                  placeholder="Jam transfer atau kontak WhatsApp Anda"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submittingTopup}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                {submittingTopup
+                  ? 'Mengirim Konfirmasi...'
+                  : `Konfirmasi Pembayaran ${formatIdr(effectiveAmount || 0)}`}
+              </button>
+            </form>
+
+            <div className="border-t border-slate-200 pt-4">
+              <h3 className="text-sm font-semibold text-slate-900">Riwayat Top Up QRIS</h3>
+              <div className="mt-2.5 space-y-2">
+                {topups.length === 0 ? (
+                  <p className="text-xs text-slate-500">Belum ada riwayat pembayaran.</p>
+                ) : (
+                  topups.map((t) => (
+                    <div
+                      key={t.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs"
+                    >
+                      <div>
+                        <span className="font-semibold text-slate-900">{t.package_name}</span>
+                        <span className="mx-1.5 text-slate-400">·</span>
+                        <span className="font-mono font-semibold text-slate-800">
+                          {formatIdr(t.amount_idr)}
+                        </span>
+                        {t.sender_name && (
+                          <div className="text-[11px] text-slate-500">
+                            Pengirim: {t.sender_name}
+                          </div>
+                        )}
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium ${
+                          t.status === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : t.status === 'rejected'
+                              ? 'bg-red-50 text-red-700'
+                              : 'bg-amber-50 text-amber-800'
+                        }`}
+                      >
+                        {t.status === 'approved' ? (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        ) : t.status === 'rejected' ? (
+                          <XCircle className="h-3.5 w-3.5" />
+                        ) : (
+                          <Clock className="h-3.5 w-3.5" />
+                        )}
+                        {t.status === 'approved'
+                          ? 'Disetujui'
+                          : t.status === 'rejected'
+                            ? 'Ditolak'
+                            : 'Menunggu Konfirmasi'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Langkah 2: Customer API Keys */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                <KeyRound className="h-5 w-5 text-blue-600" />
+                API Key Ray AI Anda
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Buat API key baru untuk tiap perangkat atau proyek Anda.
+              </p>
+            </div>
+
+            <form onSubmit={handleCreateKey} className="flex w-full gap-2 sm:w-auto">
+              <input
+                type="text"
+                value={newKeyName}
+                onChange={(e) => setNewKeyName(e.target.value)}
+                placeholder="Nama key (mis. Laptop OpenCode)"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none sm:w-60"
+              />
+              <button
+                type="submit"
+                disabled={creatingKey}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                <Plus className="h-4 w-4" />
+                {creatingKey ? 'Membuat...' : 'Buat Key'}
+              </button>
+            </form>
+          </div>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Nama Key</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Pemakaian Request</th>
+                  <th className="px-4 py-3">Pemakaian Token</th>
+                  <th className="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+                      Memuat API key Anda...
+                    </td>
+                  </tr>
+                ) : keys.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+                      Anda belum memiliki API key. Masukkan nama key di atas lalu klik &ldquo;Buat Key&rdquo;.
+                    </td>
+                  </tr>
+                ) : (
+                  keys.map((item) => {
+                    const status = deriveKeyStatus(item);
+                    const badge = KEY_STATUS_BADGE[status];
+                    const reqProg = formatQuotaProgress(item.used_requests, item.max_requests);
+                    const tokProg = formatQuotaProgress(item.used_total_tokens, item.max_tokens);
+
+                    return (
+                      <tr key={item.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-slate-900">{item.name}</div>
+                          <div className="font-mono text-xs text-slate-500">{item.key_prefix}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${badge.className}`}
+                          >
+                            {badge.label}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-700">
+                          {reqProg.label} ({formatCompactNumber(item.used_requests)} req)
+                        </td>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-700">
+                          {tokProg.label}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleKey(item)}
+                              title={item.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
+                            >
+                              <Power className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRegenerateKey(item)}
+                              title="Buat ulang secret key"
+                              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteKey(item)}
+                              title="Hapus key"
+                              className="rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Langkah 3: Quickstart Config */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold text-slate-900">
+              Cara Pasang ke OpenCode &amp; Client AI
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Salin Base URL dan konfigurasi di bawah ini, lalu ganti <code className="font-mono">ray-YOUR_API_KEY</code> dengan key yang baru Anda buat.
+            </p>
+          </div>
+          <CodeTabs initialOrigin={initialOrigin} />
+        </section>
+      </main>
+
+      {createdKeyModal && (
+        <CreatedKeyModal
+          keyName={createdKeyModal.name}
+          rawKey={createdKeyModal.rawKey}
+          onClose={() => setCreatedKeyModal(null)}
+        />
+      )}
+    </div>
+  );
+}

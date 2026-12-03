@@ -4,11 +4,13 @@ import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { ApiKeyRow } from '@/lib/supabase';
 
-export type PublicApiKey = Omit<ApiKeyRow, 'key_hash'>;
+export type PublicApiKey = Omit<ApiKeyRow, 'key_hash' | 'upstream_key_encrypted'>;
 
 export interface KeyFormPayload {
   name: string;
   notes: string | null;
+  upstreamApiKey?: string;
+  clearUpstreamApiKey?: boolean;
   maxRequests: number | null;
   maxTokens: number | null;
   expiresAt: string | null;
@@ -33,6 +35,8 @@ function toDatetimeLocalValue(iso: string | null | undefined): string {
 export function KeyFormModal({ mode, initialKey, onClose, onSubmit }: KeyFormModalProps) {
   const [name, setName] = useState(initialKey?.name ?? '');
   const [notes, setNotes] = useState(initialKey?.notes ?? '');
+  const [upstreamApiKey, setUpstreamApiKey] = useState('');
+  const [clearUpstreamApiKey, setClearUpstreamApiKey] = useState(false);
   const [maxRequests, setMaxRequests] = useState(
     initialKey?.max_requests !== null && initialKey?.max_requests !== undefined
       ? String(initialKey.max_requests)
@@ -84,6 +88,8 @@ export function KeyFormModal({ mode, initialKey, onClose, onSubmit }: KeyFormMod
       await onSubmit({
         name: name.trim(),
         notes: notes.trim() ? notes.trim() : null,
+        upstreamApiKey: upstreamApiKey.trim() ? upstreamApiKey.trim() : undefined,
+        clearUpstreamApiKey: clearUpstreamApiKey || undefined,
         maxRequests: parsedReq,
         maxTokens: parsedTok,
         expiresAt: isoExpiry,
@@ -131,6 +137,38 @@ export function KeyFormModal({ mode, initialKey, onClose, onSubmit }: KeyFormMod
               placeholder="Contoh: Budi — Paket Pro 30 Hari"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700">
+              Upstream API Key Pembeli (gk-...)
+            </label>
+            <input
+              type="password"
+              value={upstreamApiKey}
+              disabled={clearUpstreamApiKey}
+              onChange={(e) => setUpstreamApiKey(e.target.value)}
+              placeholder={
+                mode === 'edit' && initialKey?.upstream_key_prefix
+                  ? `Terpasang: ${initialKey.upstream_key_prefix} (kosongkan jika tetap)`
+                  : 'Tempel key gk-... (opsional jika pakai UPSTREAM_API_KEY env)'
+              }
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none disabled:bg-slate-100"
+            />
+            {mode === 'edit' && initialKey?.upstream_key_prefix && (
+              <label className="mt-1.5 flex items-center gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={clearUpstreamApiKey}
+                  onChange={(e) => {
+                    setClearUpstreamApiKey(e.target.checked);
+                    if (e.target.checked) setUpstreamApiKey('');
+                  }}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                />
+                Hapus key upstream khusus (kembali ke default env)
+              </label>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

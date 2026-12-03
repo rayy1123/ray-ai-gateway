@@ -1,3 +1,22 @@
+import { encryptSecret, formatSecretPrefix } from '@/lib/crypto';
+import { getSessionSecret } from '@/lib/env';
+
+export async function buildEncryptedUpstreamFields(
+  rawUpstreamKey: unknown
+): Promise<{ upstream_key_encrypted: string; upstream_key_prefix: string } | null> {
+  if (typeof rawUpstreamKey !== 'string') {
+    return null;
+  }
+  const trimmed = rawUpstreamKey.trim();
+  if (!trimmed) {
+    return null;
+  }
+  return {
+    upstream_key_encrypted: await encryptSecret(trimmed, getSessionSecret()),
+    upstream_key_prefix: formatSecretPrefix(trimmed),
+  };
+}
+
 export function parseOptionalNonNegativeInt(
   value: unknown,
   fieldName: string
