@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildDocSnippets } from '@/components/CodeTabs';
+import { buildCustomerTutorialTargets } from '@/components/CustomerIntegrationTutorial';
 
 describe('Ray AI buyer documentation snippets', () => {
   it('generates opencode.json, curl, and PowerShell snippets with ray- placeholder and no private branding', () => {
@@ -20,5 +21,29 @@ describe('Ray AI buyer documentation snippets', () => {
   it('handles trailing slashes on origin cleanly', () => {
     const snippets = buildDocSnippets('https://ray-ai-gateway.vercel.app///');
     expect(snippets.baseUrl).toBe('https://ray-ai-gateway.vercel.app/v1');
+  });
+
+  it('builds customer tutorial targets with explicit file locations and injected ray- key', () => {
+    const targets = buildCustomerTutorialTargets(
+      'https://ray-ai-gateway.vercel.app',
+      'ray-demo-live-key',
+      'gpt-6-2-sol'
+    );
+    expect(targets.map((t) => t.id)).toEqual([
+      'opencode',
+      'cursor_cline',
+      'env',
+      'python',
+      'node',
+      'curl',
+    ]);
+    for (const target of targets) {
+      expect(target.whereToPut.length).toBeGreaterThan(0);
+      expect(target.steps.length).toBeGreaterThan(0);
+      expect(target.code).toContain('https://ray-ai-gateway.vercel.app/v1');
+      expect(target.code).toContain('ray-demo-live-key');
+      expect(target.code).toContain('gpt-6-2-sol');
+      expect(JSON.stringify(target).toLowerCase()).not.toContain('geraikita');
+    }
   });
 });
