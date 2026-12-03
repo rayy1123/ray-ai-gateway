@@ -11,6 +11,9 @@ describe('Ray AI buyer documentation snippets', () => {
     expect(snippets.curl).toContain('https://ray-ai-gateway.vercel.app/v1/chat/completions');
     expect(snippets.powershell).toContain('Invoke-RestMethod');
     expect(snippets.powershell).toContain('curl.exe');
+    expect(snippets.python).toContain('OpenAI');
+    expect(snippets.python).toContain('https://ray-ai-gateway.vercel.app/v1');
+    expect(snippets.node).toContain('new OpenAI');
     expect(JSON.stringify(snippets).toLowerCase()).not.toContain('geraikita');
   });
 

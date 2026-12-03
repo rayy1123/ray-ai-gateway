@@ -139,6 +139,40 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
   const gatewayPath = `/v1/${pathSegments.join('/')}`;
   const reqUrl = new URL(request.url);
 
+  if (request.method === 'GET' && pathSegments.length === 1 && pathSegments[0] === 'balance') {
+    const k = validation.key;
+    const remainingRequests =
+      k.max_requests === null ? null : Math.max(0, k.max_requests - k.used_requests);
+    const remainingTokens =
+      k.max_tokens === null ? null : Math.max(0, k.max_tokens - k.used_total_tokens);
+    return new Response(
+      JSON.stringify({
+        object: 'ray.balance',
+        key_prefix: k.key_prefix,
+        name: k.name,
+        status: 'active',
+        expires_at: k.expires_at,
+        requests: {
+          used: k.used_requests,
+          max: k.max_requests,
+          remaining: remainingRequests,
+        },
+        tokens: {
+          used: k.used_total_tokens,
+          max: k.max_tokens,
+          remaining: remainingTokens,
+        },
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          ...CORS_HEADERS,
+        },
+      }
+    );
+  }
+
   let upstreamBaseUrl: string;
   let upstreamApiKey: string | null = null;
   try {

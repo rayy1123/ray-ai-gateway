@@ -54,6 +54,62 @@ export function formatIdrFromUsd(usd: number, usdToIdr = DEFAULT_USD_TO_IDR): st
   return formatIdr(usd * usdToIdr);
 }
 
+export function parseContextTokens(context: string): number {
+  const clean = context.trim().toUpperCase();
+  if (!clean || clean === '—' || clean === '-') return 0;
+  if (clean.endsWith('M')) {
+    const n = Number(clean.slice(0, -1));
+    return Number.isFinite(n) ? Math.round(n * 1_000_000) : 0;
+  }
+  if (clean.endsWith('K')) {
+    const n = Number(clean.slice(0, -1));
+    return Number.isFinite(n) ? Math.round(n * 1_000) : 0;
+  }
+  const direct = Number(clean);
+  return Number.isFinite(direct) ? Math.round(direct) : 0;
+}
+
+export function estimateRequestCostUsd(
+  model: ModelCatalogItem,
+  inputTokens: number,
+  outputTokens: number,
+  markupPercent = DEFAULT_MARKUP_PERCENT
+): number {
+  const safeIn = Math.max(0, Number(inputTokens) || 0);
+  const safeOut = Math.max(0, Number(outputTokens) || 0);
+  const inUsd = (safeIn / 1_000_000) * applyPriceMarkup(model.baseInputUsdPer1M, markupPercent);
+  const outUsd = (safeOut / 1_000_000) * applyPriceMarkup(model.baseOutputUsdPer1M, markupPercent);
+  const reqUsd = applyPriceMarkup(model.baseRequestUsd, markupPercent);
+  return Number((reqUsd + inUsd + outUsd).toFixed(6));
+}
+
+const POPULAR_MODEL_IDS = [
+  'claude-opus-5-5',
+  'claude-sonnet-5-5',
+  'gpt-6-2-sol',
+  'gemini-4-hydrogen',
+  'deepseek-v4.1-flash',
+  'qwen3-coder-480b-a35b',
+  'kimi-k3',
+  'glm-5.4',
+];
+
+export function getPopularModels(): ModelCatalogItem[] {
+  return POPULAR_MODEL_IDS.map((id) => MODEL_CATALOG.find((m) => m.id === id)).filter(
+    (m): m is ModelCatalogItem => Boolean(m)
+  );
+}
+
+export function getModelById(id: string): ModelCatalogItem | undefined {
+  return MODEL_CATALOG.find((m) => m.id === id);
+}
+
+export function getSimilarModels(model: ModelCatalogItem, limit = 4): ModelCatalogItem[] {
+  const sameFamily = MODEL_CATALOG.filter((m) => m.id !== model.id && m.family === model.family);
+  const others = MODEL_CATALOG.filter((m) => m.id !== model.id && m.family !== model.family);
+  return [...sameFamily, ...others].slice(0, limit);
+}
+
 export const MODEL_CATALOG: ModelCatalogItem[] = [
   // Claude
   { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', family: 'Claude', context: '1M', capability: 'Supports images', tier: 'Standard', baseInputUsdPer1M: 0.42, baseOutputUsdPer1M: 1.68, baseRequestUsd: 0.0054 },

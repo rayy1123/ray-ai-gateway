@@ -1,9 +1,17 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { Layers, ShieldCheck, Radio, PlugZap } from 'lucide-react';
+import { Layers, ShieldCheck, Radio, PlugZap, ArrowRight } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { CodeTabs } from '@/components/CodeTabs';
 import { ModelCatalogTable } from '@/components/ModelCatalogTable';
+import {
+  DEFAULT_MARKUP_PERCENT,
+  DEFAULT_USD_TO_IDR,
+  applyPriceMarkup,
+  formatIdrFromUsd,
+  formatUsd,
+  getPopularModels,
+} from '@/lib/models-catalog';
 
 async function resolveRequestOrigin(): Promise<string> {
   const hdrs = await headers();
@@ -14,6 +22,7 @@ async function resolveRequestOrigin(): Promise<string> {
 
 export default async function HomePage() {
   const origin = await resolveRequestOrigin();
+  const popularModels = getPopularModels();
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
@@ -43,6 +52,12 @@ export default async function HomePage() {
               className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
             >
               Login ke Dashboard
+            </Link>
+            <Link
+              href="/cek-saldo"
+              className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            >
+              Cek Kuota Key
             </Link>
           </div>
         </section>
@@ -97,6 +112,53 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* Popular Models Grid */}
+        <section className="mt-14">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">Model Populer</h2>
+              <p className="mt-0.5 text-sm text-slate-600">
+                Klik model untuk kalkulator estimasi biaya dan contoh kode siap pakai.
+              </p>
+            </div>
+            <a
+              href="#models"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700"
+            >
+              Lihat semua
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {popularModels.map((m) => {
+              const sellReq = applyPriceMarkup(m.baseRequestUsd, DEFAULT_MARKUP_PERCENT);
+              return (
+                <Link
+                  key={m.id}
+                  href={`/model/${m.id}`}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/30"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      {m.family}
+                    </span>
+                    <span className="font-mono text-xs text-slate-500">{m.context}</span>
+                  </div>
+                  <div className="mt-2.5 font-semibold text-slate-900">{m.name}</div>
+                  <div className="mt-0.5 truncate font-mono text-xs text-slate-500">{m.id}</div>
+                  <div className="mt-3 flex items-baseline justify-between border-t border-slate-100 pt-2.5 font-mono text-xs">
+                    <span className="font-semibold text-blue-700">{formatUsd(sellReq)} / req</span>
+                    <span className="text-slate-400">
+                      {formatIdrFromUsd(sellReq, DEFAULT_USD_TO_IDR)}
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
         <section id="models" className="mt-14 scroll-mt-20" aria-labelledby="models-heading">
           <div className="mb-4">
             <h2 id="models-heading" className="text-xl font-semibold text-slate-900">
@@ -140,6 +202,11 @@ export default async function HomePage() {
                     <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-700">GET</td>
                     <td className="px-4 py-2.5 font-mono text-xs">/v1/models</td>
                     <td className="px-4 py-2.5">Daftar seluruh model AI yang tersedia</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-700">GET</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">/v1/balance</td>
+                    <td className="px-4 py-2.5">Cek sisa kuota request &amp; token key</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-2.5 font-mono text-xs font-semibold text-emerald-700">POST</td>
@@ -194,9 +261,30 @@ export default async function HomePage() {
       </main>
 
       <footer className="border-t border-slate-200 bg-slate-50/70">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
-          <span>Ray AI by Ratechs — All-Model OpenAI-Compatible API</span>
-          <span>Compatible with OpenCode, Cursor &amp; OpenAI SDK</span>
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-xs text-slate-500 sm:grid-cols-3 sm:px-6">
+          <div>
+            <div className="font-semibold text-slate-900">Ray AI by Ratechs</div>
+            <p className="mt-1.5 leading-5">
+              Platform API All-Model OpenAI-Compatible dengan streaming SSE real-time dan pembayaran QRIS instan.
+            </p>
+          </div>
+          <div>
+            <div className="font-semibold text-slate-900">Produk &amp; Developer</div>
+            <ul className="mt-2 space-y-1.5">
+              <li><Link href="/#models" className="hover:text-slate-800">Model &amp; Harga</Link></li>
+              <li><Link href="/#integrasi" className="hover:text-slate-800">Panduan Integrasi</Link></li>
+              <li><Link href="/cek-saldo" className="hover:text-slate-800">Cek Kuota Key</Link></li>
+              <li><Link href="/status" className="hover:text-slate-800">Status Layanan</Link></li>
+            </ul>
+          </div>
+          <div>
+            <div className="font-semibold text-slate-900">Akun</div>
+            <ul className="mt-2 space-y-1.5">
+              <li><Link href="/login" className="hover:text-slate-800">Login</Link></li>
+              <li><Link href="/register" className="hover:text-slate-800">Daftar Akun</Link></li>
+              <li><Link href="/dashboard" className="hover:text-slate-800">Dashboard Customer</Link></li>
+            </ul>
+          </div>
         </div>
       </footer>
     </div>

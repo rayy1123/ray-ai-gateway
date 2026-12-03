@@ -4,6 +4,9 @@ import {
   applyPriceMarkup,
   formatUsd,
   formatIdrFromUsd,
+  parseContextTokens,
+  estimateRequestCostUsd,
+  getPopularModels,
   DEFAULT_MARKUP_PERCENT,
   DEFAULT_USD_TO_IDR,
 } from '@/lib/models-catalog';
@@ -35,5 +38,19 @@ describe('Ray AI model catalog and +100% pricing markup', () => {
     expect(formatUsd(0.84)).toBe('$0.84');
     expect(formatUsd(0.0108)).toBe('$0.0108');
     expect(formatIdrFromUsd(1, DEFAULT_USD_TO_IDR)).toContain('16.500');
+  });
+
+  it('parses context windows, estimates request cost with +100% markup, and returns popular models', () => {
+    expect(parseContextTokens('1M')).toBe(1_000_000);
+    expect(parseContextTokens('512K')).toBe(512_000);
+    expect(parseContextTokens('—')).toBe(0);
+
+    const opus55 = MODEL_CATALOG.find((m) => m.id === 'claude-opus-5-5')!;
+    // Selling (+100%): request = $0.0108, input = $0.84/1M, output = $3.36/1M
+    const cost = estimateRequestCostUsd(opus55, 1_000_000, 1_000_000, 100);
+    expect(cost).toBeCloseTo(0.0108 + 0.84 + 3.36, 5);
+
+    const popular = getPopularModels();
+    expect(popular.length).toBe(8);
   });
 });

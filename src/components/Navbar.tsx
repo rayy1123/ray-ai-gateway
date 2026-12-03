@@ -15,7 +15,7 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
         </Link>
 
         {active === 'docs' || active === 'auth' ? (
-          <nav className="flex items-center gap-1.5 sm:gap-3">
+          <nav className="flex items-center gap-1 sm:gap-2.5">
             <Link
               href="/#models"
               className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:inline-block"
@@ -23,16 +23,22 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
               Model &amp; Harga
             </Link>
             <Link
-              href="/#integrasi"
-              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:inline-block"
-            >
-              Integrasi
-            </Link>
-            <Link
-              href="/#faq"
+              href="/cek-saldo"
               className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 md:inline-block"
             >
-              FAQ
+              Cek Kuota
+            </Link>
+            <Link
+              href="/status"
+              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 md:inline-block"
+            >
+              Status
+            </Link>
+            <Link
+              href="/#integrasi"
+              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-block"
+            >
+              Integrasi
             </Link>
             <Link
               href="/register"

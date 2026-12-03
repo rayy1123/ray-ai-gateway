@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Search, Image as ImageIcon, MessageSquare } from 'lucide-react';
+import Link from 'next/link';
+import { Check, Copy, Search, Image as ImageIcon, MessageSquare } from 'lucide-react';
 import {
   MODEL_CATALOG,
   DEFAULT_MARKUP_PERCENT,
@@ -9,6 +10,7 @@ import {
   applyPriceMarkup,
   formatUsd,
   formatIdrFromUsd,
+  parseContextTokens,
   type ModelCatalogItem,
 } from '@/lib/models-catalog';
 
@@ -30,22 +32,51 @@ const FAMILIES: Array<'All' | ModelCatalogItem['family']> = [
   'Other',
 ];
 
+type SortMode = 'default' | 'cheapest' | 'expensive' | 'context';
+
 export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
   const [search, setSearch] = useState('');
   const [family, setFamily] = useState<'All' | ModelCatalogItem['family']>('All');
   const [tierFilter, setTierFilter] = useState<'All' | 'Standard' | 'Budget'>('All');
+  const [visionOnly, setVisionOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<SortMode>('default');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [markupPercent, setMarkupPercent] = useState(DEFAULT_MARKUP_PERCENT);
   const [usdToIdr, setUsdToIdr] = useState(DEFAULT_USD_TO_IDR);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return MODEL_CATALOG.filter((m) => {
+    const list = MODEL_CATALOG.filter((m) => {
       if (family !== 'All' && m.family !== family) return false;
       if (tierFilter !== 'All' && m.tier !== tierFilter) return false;
+      if (visionOnly && m.capability !== 'Supports images') return false;
       if (!q) return true;
       return m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q);
     });
-  }, [search, family, tierFilter]);
+
+    if (sortBy === 'cheapest') {
+      return [...list].sort((a, b) => a.baseRequestUsd - b.baseRequestUsd);
+    }
+    if (sortBy === 'expensive') {
+      return [...list].sort((a, b) => b.baseRequestUsd - a.baseRequestUsd);
+    }
+    if (sortBy === 'context') {
+      return [...list].sort(
+        (a, b) => parseContextTokens(b.context) - parseContextTokens(a.context)
+      );
+    }
+    return list;
+  }, [search, family, tierFilter, visionOnly, sortBy]);
+
+  const handleCopyId = async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -82,8 +113,8 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
 
       <div className="rounded-2xl border border-slate-200 bg-white">
         <div className="space-y-3 border-b border-slate-200 p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full sm:max-w-xs">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative w-full lg:max-w-xs">
               <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
               <input
                 type="search"
@@ -94,21 +125,45 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
               />
             </div>
 
-            <div className="flex items-center gap-1.5">
-              {(['All', 'Standard', 'Budget'] as const).map((tier) => (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() => setTierFilter(tier)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                    tierFilter === tier
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {tier === 'All' ? `Semua (${MODEL_CATALOG.length})` : tier}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={visionOnly}
+                  onChange={(e) => setVisionOnly(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                />
+                Vision Only
+              </label>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortMode)}
+                aria-label="Urutkan model"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
+              >
+                <option value="default">Urutan: Default</option>
+                <option value="cheapest">Urutan: Termurah</option>
+                <option value="expensive">Urutan: Termahal</option>
+                <option value="context">Urutan: Context Terbesar</option>
+              </select>
+
+              <div className="flex items-center gap-1">
+                {(['All', 'Standard', 'Budget'] as const).map((tier) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => setTierFilter(tier)}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      tierFilter === tier
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {tier === 'All' ? `Semua (${MODEL_CATALOG.length})` : tier}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -130,7 +185,7 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
           </div>
         </div>
 
-        <div className="max-h-[540px] overflow-auto">
+        <div className="max-h-[560px] overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
               <tr>
@@ -174,14 +229,39 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                     <tr key={m.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold text-slate-900">{m.name}</span>
+                          <Link
+                            href={`/model/${m.id}`}
+                            className="font-semibold text-slate-900 hover:text-blue-600 hover:underline"
+                          >
+                            {m.name}
+                          </Link>
                           {m.tier === 'Budget' && (
                             <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
                               Budget
                             </span>
                           )}
                         </div>
-                        <div className="mt-0.5 font-mono text-xs text-slate-500">{m.id}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <span className="font-mono text-xs text-slate-500">{m.id}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyId(m.id)}
+                            title="Salin Model ID"
+                            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100"
+                          >
+                            {copiedId === m.id ? (
+                              <>
+                                <Check className="h-2.5 w-2.5 text-emerald-600" />
+                                Tersalin
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-2.5 w-2.5" />
+                                Copy ID
+                              </>
+                            )}
+                          </button>
+                        </div>
                         {m.note && (
                           <div className="mt-0.5 text-[11px] text-slate-500">{m.note}</div>
                         )}
