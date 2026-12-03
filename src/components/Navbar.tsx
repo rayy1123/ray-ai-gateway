@@ -80,7 +80,7 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
             </Link>
             <Link
               href="/dashboard"
-              className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 sm:px-3 sm:text-sm"
+              className="hidden rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 sm:inline-block"
             >
               Dashboard
             </Link>
@@ -182,6 +182,13 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
             </div>
           ) : (
             <div className="flex flex-col gap-1">
+              <Link
+                href={active === 'admin' ? '/admin' : '/dashboard'}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700"
+              >
+                {active === 'admin' ? 'Admin Console' : 'Dashboard Akun'}
+              </Link>
               <Link
                 href="/"
                 onClick={() => setMobileOpen(false)}
