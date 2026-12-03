@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
+import { ModelLogo } from '@/components/ModelLogo';
 import { formatCompactNumber } from '@/lib/key-status';
 
 interface StatusSummary {
@@ -66,7 +67,7 @@ export default function StatusPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 ['60m', '60 Menit'],
@@ -154,19 +155,22 @@ export default function StatusPage() {
               {models.map((item) => (
                 <div
                   key={item.model}
-                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"
+                  className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
-                    <div className="font-mono text-sm font-semibold text-slate-900">
-                      {item.model}
-                    </div>
-                    <div className="mt-0.5 text-xs text-slate-500">
-                      {formatCompactNumber(item.requests)} req · {item.avgLatencyMs} ms ·{' '}
-                      {formatCompactNumber(item.totalTokens)} token
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <ModelLogo modelId={item.model} size="sm" />
+                    <div className="min-w-0">
+                      <div className="truncate font-mono text-sm font-semibold text-slate-900">
+                        {item.model}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        {formatCompactNumber(item.requests)} req · {item.avgLatencyMs} ms ·{' '}
+                        {formatCompactNumber(item.totalTokens)} token
+                      </div>
                     </div>
                   </div>
                   <span
-                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    className={`self-start rounded-md px-2.5 py-1 text-xs font-semibold sm:self-auto ${
                       item.status === 'operational'
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-amber-50 text-amber-800'

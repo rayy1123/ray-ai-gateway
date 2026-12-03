@@ -1,17 +1,39 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { Layers, ShieldCheck, Radio, PlugZap, ArrowRight } from 'lucide-react';
+import { Layers, Radio, PlugZap, ArrowRight } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { CodeTabs } from '@/components/CodeTabs';
 import { ModelCatalogTable } from '@/components/ModelCatalogTable';
+import { ModelLogo, type ModelFamily } from '@/components/ModelLogo';
+import { RayPointAmount, RayPointCoin } from '@/components/RayPointBadge';
 import {
   DEFAULT_MARKUP_PERCENT,
   DEFAULT_USD_TO_IDR,
   applyPriceMarkup,
-  formatIdrFromUsd,
   formatUsd,
   getPopularModels,
+  usdToRayPoints,
 } from '@/lib/models-catalog';
+
+const FEATURED_PROVIDERS: Array<{ family: ModelFamily; label: string }> = [
+  { family: 'Claude', label: 'Claude' },
+  { family: 'GPT', label: 'OpenAI GPT' },
+  { family: 'Gemini', label: 'Gemini' },
+  { family: 'DeepSeek', label: 'DeepSeek' },
+  { family: 'Qwen', label: 'Qwen' },
+  { family: 'GLM', label: 'GLM' },
+  { family: 'Kimi', label: 'Kimi' },
+  { family: 'MiniMax', label: 'MiniMax' },
+  { family: 'Mistral', label: 'Mistral' },
+];
+
+const SUPPORTED_ENDPOINTS = [
+  { method: 'GET', path: '/v1/models', desc: 'Daftar seluruh model AI yang tersedia' },
+  { method: 'GET', path: '/v1/balance', desc: 'Cek sisa kuota request & token key' },
+  { method: 'POST', path: '/v1/chat/completions', desc: 'Chat & coding (streaming SSE & JSON)' },
+  { method: 'POST', path: '/v1/responses', desc: 'OpenAI Responses API' },
+  { method: 'POST', path: '/v1/embeddings', desc: 'Vector embeddings teks' },
+];
 
 async function resolveRequestOrigin(): Promise<string> {
   const hdrs = await headers();
@@ -28,7 +50,7 @@ export default async function HomePage() {
     <div className="min-h-screen bg-white text-slate-900">
       <Navbar active="docs" />
 
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-16">
         <section className="max-w-3xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
             All-Model OpenAI-Compatible API · by Ratechs
@@ -40,29 +62,41 @@ export default async function HomePage() {
             Gunakan satu API key <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">ray-...</code> untuk mengakses model coding, reasoning, chat, dan multimodal terbaik melalui endpoint standar OpenAI dengan streaming SSE real-time dan isi ulang kuota praktis via QRIS.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <Link
               href="/register"
-              className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+              className="rounded-xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
             >
               Daftar &amp; Buat API Key
             </Link>
             <Link
               href="/login"
-              className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+              className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
             >
               Login ke Dashboard
             </Link>
             <Link
               href="/cek-saldo"
-              className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              className="rounded-xl border border-transparent px-4 py-2.5 text-center text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:py-3"
             >
               Cek Kuota Key
             </Link>
           </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            {FEATURED_PROVIDERS.map((p) => (
+              <span
+                key={p.family}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-1 text-xs font-medium text-slate-700"
+              >
+                <ModelLogo family={p.family} size="xs" bare />
+                {p.label}
+              </span>
+            ))}
+          </div>
         </section>
 
-        <section className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
               <Layers className="h-4 w-4" />
@@ -100,14 +134,14 @@ export default async function HomePage() {
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <ShieldCheck className="h-4 w-4" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50">
+              <RayPointCoin size="md" />
             </div>
             <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
-              Pembayaran QRIS Instan
+              Top Up QRIS → Ray-Point (RP)
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-600">
-              Isi kuota kapan saja via QRIS dari seluruh bank &amp; e-wallet Indonesia dengan pencatatan pemakaian akurat.
+              Isi saldo QRIS dari bank/e-wallet mana saja (1 RP = Rp 1) dan pakai untuk seluruh model tanpa hangus.
             </p>
           </div>
         </section>
@@ -123,7 +157,7 @@ export default async function HomePage() {
             </div>
             <a
               href="#models"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700"
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700"
             >
               Lihat semua
               <ArrowRight className="h-4 w-4" />
@@ -133,6 +167,7 @@ export default async function HomePage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {popularModels.map((m) => {
               const sellReq = applyPriceMarkup(m.baseRequestUsd, DEFAULT_MARKUP_PERCENT);
+              const rpReq = usdToRayPoints(sellReq, DEFAULT_USD_TO_IDR);
               return (
                 <Link
                   key={m.id}
@@ -140,18 +175,24 @@ export default async function HomePage() {
                   className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/30"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                      {m.family}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <ModelLogo family={m.family} modelId={m.id} size="sm" />
+                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                        {m.family}
+                      </span>
+                    </div>
                     <span className="font-mono text-xs text-slate-500">{m.context}</span>
                   </div>
                   <div className="mt-2.5 font-semibold text-slate-900">{m.name}</div>
                   <div className="mt-0.5 truncate font-mono text-xs text-slate-500">{m.id}</div>
-                  <div className="mt-3 flex items-baseline justify-between border-t border-slate-100 pt-2.5 font-mono text-xs">
-                    <span className="font-semibold text-blue-700">{formatUsd(sellReq)} / req</span>
-                    <span className="text-slate-400">
-                      {formatIdrFromUsd(sellReq, DEFAULT_USD_TO_IDR)}
-                    </span>
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 font-mono text-xs">
+                    <RayPointAmount
+                      rp={rpReq}
+                      size="xs"
+                      suffix=" / req"
+                      className="font-semibold text-blue-700"
+                    />
+                    <span className="text-slate-400">≈ {formatUsd(sellReq)}</span>
                   </div>
                 </Link>
               );
@@ -188,7 +229,35 @@ export default async function HomePage() {
         <section className="mt-14 grid gap-8 border-t border-slate-200 pt-10 lg:grid-cols-2">
           <div id="endpoint" className="scroll-mt-20">
             <h2 className="text-lg font-semibold text-slate-900">Endpoint yang Didukung</h2>
-            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
+
+            {/* Mobile Endpoint Cards */}
+            <div className="mt-4 space-y-2.5 sm:hidden">
+              {SUPPORTED_ENDPOINTS.map((ep) => (
+                <div
+                  key={ep.path}
+                  className="rounded-xl border border-slate-200 bg-white p-3.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
+                        ep.method === 'GET'
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'bg-emerald-50 text-emerald-700'
+                      }`}
+                    >
+                      {ep.method}
+                    </span>
+                    <code className="break-all font-mono text-xs font-medium text-slate-900">
+                      {ep.path}
+                    </code>
+                  </div>
+                  <p className="mt-1.5 text-xs text-slate-600">{ep.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Endpoint Table */}
+            <div className="mt-4 hidden overflow-x-auto rounded-xl border border-slate-200 sm:block">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
                   <tr>
@@ -198,31 +267,19 @@ export default async function HomePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white text-slate-700">
-                  <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-700">GET</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">/v1/models</td>
-                    <td className="px-4 py-2.5">Daftar seluruh model AI yang tersedia</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-700">GET</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">/v1/balance</td>
-                    <td className="px-4 py-2.5">Cek sisa kuota request &amp; token key</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-emerald-700">POST</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">/v1/chat/completions</td>
-                    <td className="px-4 py-2.5">Chat &amp; coding (streaming SSE &amp; JSON)</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-emerald-700">POST</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">/v1/responses</td>
-                    <td className="px-4 py-2.5">OpenAI Responses API</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-emerald-700">POST</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">/v1/embeddings</td>
-                    <td className="px-4 py-2.5">Vector embeddings teks</td>
-                  </tr>
+                  {SUPPORTED_ENDPOINTS.map((ep) => (
+                    <tr key={ep.path}>
+                      <td
+                        className={`px-4 py-2.5 font-mono text-xs font-semibold ${
+                          ep.method === 'GET' ? 'text-blue-700' : 'text-emerald-700'
+                        }`}
+                      >
+                        {ep.method}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs">{ep.path}</td>
+                      <td className="px-4 py-2.5">{ep.desc}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -278,11 +335,11 @@ export default async function HomePage() {
             </ul>
           </div>
           <div>
-            <div className="font-semibold text-slate-900">Akun</div>
+            <div className="font-semibold text-slate-900">Akun &amp; Kebijakan</div>
             <ul className="mt-2 space-y-1.5">
               <li><Link href="/login" className="hover:text-slate-800">Login</Link></li>
               <li><Link href="/register" className="hover:text-slate-800">Daftar Akun</Link></li>
-              <li><Link href="/dashboard" className="hover:text-slate-800">Dashboard Customer</Link></li>
+              <li><Link href="/privacy-policy" className="hover:text-slate-800">Privacy Policy</Link></li>
             </ul>
           </div>
         </div>

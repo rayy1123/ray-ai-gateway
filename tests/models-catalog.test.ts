@@ -7,6 +7,8 @@ import {
   parseContextTokens,
   estimateRequestCostUsd,
   getPopularModels,
+  usdToRayPoints,
+  formatRayPoints,
   DEFAULT_MARKUP_PERCENT,
   DEFAULT_USD_TO_IDR,
 } from '@/lib/models-catalog';
@@ -52,5 +54,9 @@ describe('Ray AI model catalog and +100% pricing markup', () => {
 
     const popular = getPopularModels();
     expect(popular.length).toBe(8);
+
+    expect(usdToRayPoints(1, DEFAULT_USD_TO_IDR)).toBe(16500);
+    expect(formatRayPoints(16500)).toBe('16.500 RP');
+    expect(formatRayPoints(0)).toBe('FREE');
   });
 });

@@ -3,18 +3,45 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Lock, Mail, User } from 'lucide-react';
+import { KeyRound, Lock, Mail, User } from 'lucide-react';
 import { RayAiLogo } from '@/components/RayAiLogo';
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [regMode, setRegMode] = useState<'password' | 'otp'>('password');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmitPassword = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
@@ -38,9 +65,58 @@ export default function RegisterPage() {
     }
   };
 
+  const handleSendOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMsg(null);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/smtp/request', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(json.error ?? 'Gagal mengirim kode OTP.');
+        return;
+      }
+      setOtpSent(true);
+      setInfoMsg(`Kode verifikasi 6 digit telah dikirim ke ${email}.`);
+    } catch {
+      setError('Gagal menghubungi server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/smtp/verify', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, code: otpCode, name }),
+      });
+      const json = (await res.json()) as { redirectTo?: string; error?: string };
+      if (!res.ok) {
+        setError(json.error ?? 'Kode OTP salah.');
+        return;
+      }
+      router.push(json.redirectTo ?? '/dashboard');
+      router.refresh();
+    } catch {
+      setError('Gagal menghubungi server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12">
-      <div className="mx-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
+      <div className="mx-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-7">
         <div className="flex justify-center">
           <Link href="/">
             <RayAiLogo size="sm" />
@@ -50,11 +126,63 @@ export default function RegisterPage() {
         <div className="mt-5 text-center">
           <h1 className="text-xl font-bold text-slate-900">Buat Akun Ray AI</h1>
           <p className="mt-1 text-xs text-slate-500">
-            Daftar gratis untuk membeli kuota QRIS dan membuat API key Anda.
+            Daftar gratis untuk top up Ray-Point (RP) via QRIS dan membuat API key Anda.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <div className="mt-5">
+          <a
+            href="/api/auth/google"
+            className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
+          >
+            <GoogleIcon />
+            Daftar dengan Google
+          </a>
+        </div>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span>atau daftar manual</span>
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        <div className="mb-4 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-xs font-medium">
+          <button
+            type="button"
+            onClick={() => {
+              setRegMode('password');
+              setError(null);
+            }}
+            className={`rounded-md py-1.5 transition-colors ${
+              regMode === 'password' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+            }`}
+          >
+            Password
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRegMode('otp');
+              setError(null);
+            }}
+            className={`rounded-md py-1.5 transition-colors ${
+              regMode === 'otp' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+            }`}
+          >
+            Verifikasi Email OTP
+          </button>
+        </div>
+
+        <form
+          onSubmit={
+            regMode === 'password'
+              ? handleSubmitPassword
+              : otpSent
+                ? handleVerifyOtp
+                : handleSendOtp
+          }
+          className="space-y-4"
+        >
           <div>
             <label htmlFor="reg-name" className="block text-sm font-medium text-slate-700">
               Nama Lengkap
@@ -92,24 +220,55 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div>
-            <label htmlFor="reg-password" className="block text-sm font-medium text-slate-700">
-              Password (min. 6 karakter)
-            </label>
-            <div className="relative mt-1.5">
-              <Lock className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
-              <input
-                id="reg-password"
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Buat password akun"
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
-              />
+          {regMode === 'password' ? (
+            <div>
+              <label htmlFor="reg-password" className="block text-sm font-medium text-slate-700">
+                Password (min. 6 karakter)
+              </label>
+              <div className="relative mt-1.5">
+                <Lock className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+                <input
+                  id="reg-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Buat password akun"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            otpSent && (
+              <div>
+                <label htmlFor="reg-otp" className="block text-sm font-medium text-slate-700">
+                  Kode OTP (6 digit)
+                </label>
+                <div className="relative mt-1.5">
+                  <KeyRound className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+                  <input
+                    id="reg-otp"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    required
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    placeholder="123456"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 font-mono text-sm tracking-widest text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )
+          )}
+
+          {infoMsg && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+              {infoMsg}
+            </div>
+          )}
 
           {error && (
             <div
@@ -125,11 +284,25 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? 'Mendaftarkan...' : 'Daftar Sekarang'}
+            {loading
+              ? 'Memproses...'
+              : regMode === 'password'
+                ? 'Daftar Sekarang'
+                : otpSent
+                  ? 'Verifikasi & Buat Akun'
+                  : 'Kirim Kode OTP'}
           </button>
         </form>
 
-        <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
+        <p className="mt-4 text-center text-[11px] leading-4 text-slate-500">
+          Dengan mendaftar, Anda menyetujui{' '}
+          <Link href="/privacy-policy" className="font-medium text-blue-600 hover:underline">
+            Kebijakan Privasi (Privacy Policy)
+          </Link>{' '}
+          Ray AI by Ratechs.
+        </p>
+
+        <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
           <div>
             Sudah punya akun?{' '}
             <Link href="/login" className="font-semibold text-blue-600 hover:text-blue-700">

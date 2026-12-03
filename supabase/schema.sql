@@ -7,12 +7,18 @@ create table if not exists public.customers (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   email text not null unique,
-  password_hash text not null,
+  password_hash text,
+  auth_provider text not null default 'email',
+  email_verified boolean not null default false,
   balance_idr bigint not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint customers_balance_non_negative check (balance_idr >= 0)
 );
+
+alter table public.customers alter column password_hash drop not null;
+alter table public.customers add column if not exists auth_provider text not null default 'email';
+alter table public.customers add column if not exists email_verified boolean not null default false;
 
 create table if not exists public.api_keys (
   id uuid primary key default gen_random_uuid(),
@@ -73,7 +79,17 @@ create table if not exists public.usage_logs (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.email_otps (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
 create index if not exists idx_customers_email on public.customers(email);
+create index if not exists idx_email_otps_email_created on public.email_otps(email, created_at desc);
 create index if not exists idx_api_keys_key_hash on public.api_keys(key_hash);
 create index if not exists idx_api_keys_customer_id on public.api_keys(customer_id);
 create index if not exists idx_topup_orders_customer_created on public.topup_orders(customer_id, created_at desc);
@@ -85,6 +101,10 @@ alter table public.customers enable row level security;
 alter table public.api_keys enable row level security;
 alter table public.topup_orders enable row level security;
 alter table public.usage_logs enable row level security;
+alter table public.email_otps enable row level security;
+
+revoke all on table public.customers, public.api_keys, public.topup_orders, public.usage_logs, public.email_otps from anon, authenticated;
+grant select, insert, update, delete on table public.customers, public.api_keys, public.topup_orders, public.usage_logs, public.email_otps to service_role;
 
 create or replace function public.record_api_key_usage(
   p_api_key_id uuid,

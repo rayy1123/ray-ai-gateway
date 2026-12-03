@@ -1,7 +1,13 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getUpstreamConfig, getSupabaseConfig, getAdminConfig } from '@/lib/env';
+import {
+  getUpstreamConfig,
+  getSupabaseConfig,
+  getAdminConfig,
+  getGoogleOAuthConfig,
+  getSmtpConfig,
+} from '@/lib/env';
 
 describe('env config', () => {
   const originalEnv = { ...process.env };
@@ -49,6 +55,27 @@ describe('env config', () => {
 
     process.env.ADMIN_EMAIL = 'Owner@RayAI.id';
     expect(getAdminConfig().email).toBe('owner@rayai.id');
+
+    delete process.env.GOOGLE_CLIENT_ID;
+    expect(getGoogleOAuthConfig()).toBeNull();
+    process.env.GOOGLE_CLIENT_ID = 'gid';
+    process.env.GOOGLE_CLIENT_SECRET = 'gsec';
+    expect(getGoogleOAuthConfig()).toEqual({ clientId: 'gid', clientSecret: 'gsec' });
+
+    delete process.env.SMTP_HOST;
+    expect(getSmtpConfig()).toBeNull();
+    process.env.SMTP_HOST = 'smtp.gmail.com';
+    process.env.SMTP_PORT = '465';
+    process.env.SMTP_USER = 'noreply@rayai.id';
+    process.env.SMTP_PASS = 'app-pass';
+    expect(getSmtpConfig()).toEqual({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      user: 'noreply@rayai.id',
+      pass: 'app-pass',
+      from: 'noreply@rayai.id',
+    });
   });
 });
 
@@ -60,7 +87,9 @@ describe('supabase schema.sql', () => {
     expect(sql).toMatch(/upstream_key_prefix/i);
     expect(sql).toMatch(/create table if not exists public\.customers/i);
     expect(sql).toMatch(/create table if not exists public\.topup_orders/i);
+    expect(sql).toMatch(/create table if not exists public\.email_otps/i);
     expect(sql).toMatch(/create table if not exists public\.usage_logs/i);
+    expect(sql).toMatch(/grant select, insert, update, delete on table[\s\S]*to service_role/i);
     expect(sql).toMatch(/enable row level security/i);
     expect(sql).toMatch(/create or replace function public\.record_api_key_usage/i);
     expect(sql).toMatch(/create or replace function public\.reset_api_key_usage/i);
