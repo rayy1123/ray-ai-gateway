@@ -47,7 +47,17 @@ export async function POST(request: Request): Promise<Response> {
       return NextResponse.json({ error: 'Email atau password salah.' }, { status: 401 });
     }
 
-    const customer = data as Pick<CustomerRow, 'id' | 'name' | 'email' | 'password_hash'>;
+    const customer = data as Omit<Pick<CustomerRow, 'id' | 'name' | 'email'>, never> & {
+      password_hash: string | null;
+    };
+
+    if (!customer.password_hash) {
+      return NextResponse.json(
+        { error: 'Akun ini terdaftar lewat Google atau Kode Email. Silakan masuk dengan metode tersebut.' },
+        { status: 401 }
+      );
+    }
+
     const ok = await verifyPassword(password, customer.password_hash);
     if (!ok) {
       return NextResponse.json({ error: 'Email atau password salah.' }, { status: 401 });

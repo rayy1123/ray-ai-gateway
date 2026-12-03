@@ -6,6 +6,29 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function mapDatabaseError(error: { code?: string; message?: string } | null): {
+  status: number;
+  message: string;
+} {
+  const code = error?.code ?? '';
+  if (code === '23505') {
+    return { status: 409, message: 'Email sudah terdaftar.' };
+  }
+  if (code === '42P01' || code === 'PGRST205') {
+    return {
+      status: 500,
+      message: 'Tabel customers belum tersedia di Supabase. Jalankan supabase/schema.sql di SQL Editor.',
+    };
+  }
+  if (code === '42501') {
+    return {
+      status: 500,
+      message: 'Izin database Supabase belum diberikan ke service_role. Jalankan ulang supabase/schema.sql.',
+    };
+  }
+  return { status: 500, message: 'Gagal membuat akun. Periksa konfigurasi database Supabase.' };
+}
+
 export async function POST(request: Request): Promise<Response> {
   let body: { name?: unknown; email?: unknown; password?: unknown };
   try {
@@ -39,11 +62,17 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const supabase = getSupabaseAdmin();
-    const { data: existing } = await supabase
+    const { data: existing, error: selectError } = await supabase
       .from('customers')
       .select('id')
       .eq('email', email)
       .maybeSingle();
+
+    if (selectError) {
+      console.error('Register lookup error:', selectError);
+      const mapped = mapDatabaseError(selectError);
+      return NextResponse.json({ error: mapped.message }, { status: mapped.status });
+    }
 
     if (existing) {
       return NextResponse.json({ error: 'Email sudah terdaftar.' }, { status: 409 });
@@ -61,7 +90,9 @@ export async function POST(request: Request): Promise<Response> {
       .single();
 
     if (error || !data) {
-      return NextResponse.json({ error: 'Gagal membuat akun.' }, { status: 500 });
+      console.error('Register insert error:', error);
+      const mapped = mapDatabaseError(error);
+      return NextResponse.json({ error: mapped.message }, { status: mapped.status });
     }
 
     const cookieHeader = await createSessionCookieHeader({
@@ -75,7 +106,8 @@ export async function POST(request: Request): Promise<Response> {
       { ok: true, redirectTo: '/dashboard' },
       { status: 201, headers: { 'Set-Cookie': cookieHeader } }
     );
-  } catch {
-    return NextResponse.json({ error: 'Terjadi kesalahan server.' }, { status: 500 });
+  } catch (err) {
+    console.error('Register unexpected error:', err);
+    return NextResponse.json({ error: 'Terjadi kesalahan server saat mendaftar.' }, { status: 500 });
   }
 }

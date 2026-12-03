@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { headers } from 'next/headers';
-import { Layers, ShieldCheck, Radio, PlugZap, ArrowRight } from 'lucide-react';
+import { Layers, Radio, PlugZap, ArrowRight } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { CodeTabs } from '@/components/CodeTabs';
 import { ModelCatalogTable } from '@/components/ModelCatalogTable';
@@ -8,9 +9,10 @@ import {
   DEFAULT_MARKUP_PERCENT,
   DEFAULT_USD_TO_IDR,
   applyPriceMarkup,
-  formatIdrFromUsd,
+  formatRayPoints,
   formatUsd,
   getPopularModels,
+  usdToRayPoints,
 } from '@/lib/models-catalog';
 
 async function resolveRequestOrigin(): Promise<string> {
@@ -101,13 +103,19 @@ export default async function HomePage() {
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <ShieldCheck className="h-4 w-4" />
+              <Image
+                src="/images/ray-point.jpg"
+                alt="Ray-Point (RP)"
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-full object-cover"
+              />
             </div>
             <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
-              Pembayaran QRIS Instan
+              Top Up QRIS → Ray-Point (RP)
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-600">
-              Isi kuota kapan saja via QRIS dari seluruh bank &amp; e-wallet Indonesia dengan pencatatan pemakaian akurat.
+              Isi saldo QRIS dari bank/e-wallet mana saja (1 RP = Rp 1) dan pakai untuk seluruh model tanpa hangus.
             </p>
           </div>
         </section>
@@ -148,10 +156,10 @@ export default async function HomePage() {
                   <div className="mt-2.5 font-semibold text-slate-900">{m.name}</div>
                   <div className="mt-0.5 truncate font-mono text-xs text-slate-500">{m.id}</div>
                   <div className="mt-3 flex items-baseline justify-between border-t border-slate-100 pt-2.5 font-mono text-xs">
-                    <span className="font-semibold text-blue-700">{formatUsd(sellReq)} / req</span>
-                    <span className="text-slate-400">
-                      {formatIdrFromUsd(sellReq, DEFAULT_USD_TO_IDR)}
+                    <span className="font-semibold text-blue-700">
+                      {formatRayPoints(usdToRayPoints(sellReq, DEFAULT_USD_TO_IDR))} / req
                     </span>
+                    <span className="text-slate-400">≈ {formatUsd(sellReq)}</span>
                   </div>
                 </Link>
               );
@@ -278,11 +286,11 @@ export default async function HomePage() {
             </ul>
           </div>
           <div>
-            <div className="font-semibold text-slate-900">Akun</div>
+            <div className="font-semibold text-slate-900">Akun &amp; Kebijakan</div>
             <ul className="mt-2 space-y-1.5">
               <li><Link href="/login" className="hover:text-slate-800">Login</Link></li>
               <li><Link href="/register" className="hover:text-slate-800">Daftar Akun</Link></li>
-              <li><Link href="/dashboard" className="hover:text-slate-800">Dashboard Customer</Link></li>
+              <li><Link href="/privacy-policy" className="hover:text-slate-800">Privacy Policy</Link></li>
             </ul>
           </div>
         </div>

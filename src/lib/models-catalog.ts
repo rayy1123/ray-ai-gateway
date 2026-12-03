@@ -22,10 +22,10 @@ export const DEFAULT_MARKUP_PERCENT = 100;
 export const DEFAULT_USD_TO_IDR = 16500;
 
 export const TOPUP_PACKAGES: TopupPackagePreset[] = [
-  { id: 'starter', name: 'Starter Kuota', amountIdr: 25000, tagline: 'Cocok untuk coba integrasi & chat ringan' },
-  { id: 'pro', name: 'Developer Pro', amountIdr: 50000, tagline: 'Ideal untuk coding harian di OpenCode' },
-  { id: 'team', name: 'Power Builder', amountIdr: 100000, tagline: 'Sesi coding intensif & model flagship' },
-  { id: 'studio', name: 'Studio Unlimited', amountIdr: 250000, tagline: 'Pemakaian tim & proyek skala penuh' },
+  { id: 'starter', name: 'Starter 25.000 RP', amountIdr: 25000, tagline: 'Dapat 25.000 Ray-Point untuk coba API & chat ringan' },
+  { id: 'pro', name: 'Developer 50.000 RP', amountIdr: 50000, tagline: 'Dapat 50.000 Ray-Point untuk coding harian di OpenCode' },
+  { id: 'team', name: 'Builder 100.000 RP', amountIdr: 100000, tagline: 'Dapat 100.000 Ray-Point untuk sesi coding intensif' },
+  { id: 'studio', name: 'Studio 250.000 RP', amountIdr: 250000, tagline: 'Dapat 250.000 Ray-Point untuk tim & proyek penuh' },
 ];
 
 export function applyPriceMarkup(baseUsd: number, markupPercent = DEFAULT_MARKUP_PERCENT): number {
@@ -52,6 +52,16 @@ export function formatIdr(amountIdr: number): string {
 export function formatIdrFromUsd(usd: number, usdToIdr = DEFAULT_USD_TO_IDR): string {
   if (!Number.isFinite(usd) || usd <= 0) return 'FREE';
   return formatIdr(usd * usdToIdr);
+}
+
+export function usdToRayPoints(usd: number, usdToIdr = DEFAULT_USD_TO_IDR): number {
+  if (!Number.isFinite(usd) || usd <= 0) return 0;
+  return Math.round(usd * usdToIdr);
+}
+
+export function formatRayPoints(rp: number): string {
+  if (!Number.isFinite(rp) || rp <= 0) return 'FREE';
+  return `${new Intl.NumberFormat('id-ID').format(Math.round(rp))} RP`;
 }
 
 export function parseContextTokens(context: string): number {

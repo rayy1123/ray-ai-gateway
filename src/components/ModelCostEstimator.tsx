@@ -6,8 +6,9 @@ import {
   DEFAULT_MARKUP_PERCENT,
   DEFAULT_USD_TO_IDR,
   estimateRequestCostUsd,
-  formatIdrFromUsd,
+  formatRayPoints,
   formatUsd,
+  usdToRayPoints,
   type ModelCatalogItem,
 } from '@/lib/models-catalog';
 
@@ -64,10 +65,10 @@ export function ModelCostEstimator({ model }: ModelCostEstimatorProps) {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
         <span className="text-xs font-medium text-slate-600">Estimasi Total per Request</span>
         <div className="text-right font-mono">
-          <span className="text-base font-bold text-blue-700">{formatUsd(estimatedUsd)}</span>
-          <span className="ml-2 text-xs text-slate-500">
-            ({formatIdrFromUsd(estimatedUsd, DEFAULT_USD_TO_IDR)})
+          <span className="text-base font-bold text-blue-700">
+            {formatRayPoints(usdToRayPoints(estimatedUsd, DEFAULT_USD_TO_IDR))}
           </span>
+          <span className="ml-2 text-xs text-slate-500">(≈ {formatUsd(estimatedUsd)})</span>
         </div>
       </div>
     </div>

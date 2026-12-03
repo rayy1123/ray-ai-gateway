@@ -9,10 +9,11 @@ import {
   DEFAULT_MARKUP_PERCENT,
   DEFAULT_USD_TO_IDR,
   applyPriceMarkup,
-  formatIdrFromUsd,
+  formatRayPoints,
   formatUsd,
   getModelById,
   getSimilarModels,
+  usdToRayPoints,
 } from '@/lib/models-catalog';
 
 async function resolveRequestOrigin(): Promise<string> {
@@ -100,35 +101,23 @@ export default async function ModelDetailPage(props: {
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="text-xs font-medium text-slate-500">Input / 1M Token</div>
               <div className="mt-1 font-mono text-xl font-bold text-slate-900">
-                {formatUsd(sellIn)}
+                {formatRayPoints(usdToRayPoints(sellIn, DEFAULT_USD_TO_IDR))}
               </div>
-              {sellIn > 0 && (
-                <div className="text-xs text-slate-500">
-                  {formatIdrFromUsd(sellIn, DEFAULT_USD_TO_IDR)}
-                </div>
-              )}
+              {sellIn > 0 && <div className="text-xs text-slate-500">≈ {formatUsd(sellIn)}</div>}
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="text-xs font-medium text-slate-500">Output / 1M Token</div>
               <div className="mt-1 font-mono text-xl font-bold text-slate-900">
-                {formatUsd(sellOut)}
+                {formatRayPoints(usdToRayPoints(sellOut, DEFAULT_USD_TO_IDR))}
               </div>
-              {sellOut > 0 && (
-                <div className="text-xs text-slate-500">
-                  {formatIdrFromUsd(sellOut, DEFAULT_USD_TO_IDR)}
-                </div>
-              )}
+              {sellOut > 0 && <div className="text-xs text-slate-500">≈ {formatUsd(sellOut)}</div>}
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="text-xs font-medium text-slate-500">Biaya per Request</div>
               <div className="mt-1 font-mono text-xl font-bold text-blue-700">
-                {formatUsd(sellReq)}
+                {formatRayPoints(usdToRayPoints(sellReq, DEFAULT_USD_TO_IDR))}
               </div>
-              {sellReq > 0 && (
-                <div className="text-xs text-slate-500">
-                  {formatIdrFromUsd(sellReq, DEFAULT_USD_TO_IDR)}
-                </div>
-              )}
+              {sellReq > 0 && <div className="text-xs text-slate-500">≈ {formatUsd(sellReq)}</div>}
             </div>
           </div>
         </section>

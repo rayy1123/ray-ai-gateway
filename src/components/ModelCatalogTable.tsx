@@ -9,7 +9,8 @@ import {
   DEFAULT_USD_TO_IDR,
   applyPriceMarkup,
   formatUsd,
-  formatIdrFromUsd,
+  formatRayPoints,
+  usdToRayPoints,
   parseContextTokens,
   type ModelCatalogItem,
 } from '@/lib/models-catalog';
@@ -289,7 +290,7 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                             <div className="font-semibold text-blue-700">{formatUsd(sellIn)}</div>
                             {sellIn > 0 && (
                               <div className="text-[11px] text-slate-400">
-                                {formatIdrFromUsd(sellIn, usdToIdr)}
+                                {formatRayPoints(usdToRayPoints(sellIn, usdToIdr))}
                               </div>
                             )}
                           </td>
@@ -300,7 +301,7 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                             <div className="font-semibold text-blue-700">{formatUsd(sellOut)}</div>
                             {sellOut > 0 && (
                               <div className="text-[11px] text-slate-400">
-                                {formatIdrFromUsd(sellOut, usdToIdr)}
+                                {formatRayPoints(usdToRayPoints(sellOut, usdToIdr))}
                               </div>
                             )}
                           </td>
@@ -309,34 +310,35 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                               {formatUsd(m.baseRequestUsd)}
                             </div>
                             <div className="font-semibold text-slate-900">
-                              {formatUsd(sellReq)}
+                              {formatRayPoints(usdToRayPoints(sellReq, usdToIdr))}
                             </div>
+                            <div className="text-[11px] text-slate-400">≈ {formatUsd(sellReq)}</div>
                           </td>
                         </>
                       ) : (
                         <>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
-                            <div className="font-semibold text-slate-900">{formatUsd(sellIn)}</div>
+                            <div className="font-semibold text-slate-900">
+                              {formatRayPoints(usdToRayPoints(sellIn, usdToIdr))}
+                            </div>
                             {sellIn > 0 && (
-                              <div className="text-[11px] text-slate-400">
-                                {formatIdrFromUsd(sellIn, usdToIdr)}
-                              </div>
+                              <div className="text-[11px] text-slate-400">≈ {formatUsd(sellIn)}</div>
                             )}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
-                            <div className="font-semibold text-slate-900">{formatUsd(sellOut)}</div>
+                            <div className="font-semibold text-slate-900">
+                              {formatRayPoints(usdToRayPoints(sellOut, usdToIdr))}
+                            </div>
                             {sellOut > 0 && (
-                              <div className="text-[11px] text-slate-400">
-                                {formatIdrFromUsd(sellOut, usdToIdr)}
-                              </div>
+                              <div className="text-[11px] text-slate-400">≈ {formatUsd(sellOut)}</div>
                             )}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
-                            <div className="font-semibold text-slate-900">{formatUsd(sellReq)}</div>
+                            <div className="font-semibold text-blue-700">
+                              {formatRayPoints(usdToRayPoints(sellReq, usdToIdr))}
+                            </div>
                             {sellReq > 0 && (
-                              <div className="text-[11px] text-slate-400">
-                                {formatIdrFromUsd(sellReq, usdToIdr)}
-                              </div>
+                              <div className="text-[11px] text-slate-400">≈ {formatUsd(sellReq)}</div>
                             )}
                           </td>
                         </>

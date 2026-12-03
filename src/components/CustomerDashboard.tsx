@@ -13,7 +13,6 @@ import {
   QrCode,
   RefreshCw,
   Trash2,
-  Wallet,
   XCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
@@ -22,6 +21,7 @@ import { CreatedKeyModal } from '@/components/CreatedKeyModal';
 import {
   TOPUP_PACKAGES,
   formatIdr,
+  formatRayPoints,
   type TopupPackagePreset,
 } from '@/lib/models-catalog';
 import {
@@ -253,18 +253,25 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
               Halo, {customer?.name ?? 'Developer'}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Ikuti 3 langkah di bawah ini untuk mengisi kuota QRIS, membuat API key <code className="font-mono text-xs text-slate-800">ray-...</code>, dan mulai memakai semua model.
+              Top up kuota QRIS untuk mendapatkan <strong>Ray-Point (RP)</strong> (1 RP = Rp 1), buat API key <code className="font-mono text-xs text-slate-800">ray-...</code>, dan mulai pakai semua model AI.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-2xs">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Wallet className="h-5 w-5" />
-            </span>
+          <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-2xs">
+            <Image
+              src="/images/ray-point.jpg"
+              alt="Ray-Point (RP)"
+              width={48}
+              height={48}
+              className="h-11 w-11 rounded-full object-cover"
+            />
             <div>
-              <div className="text-xs font-medium text-slate-500">Saldo Kuota Anda</div>
-              <div className="text-xl font-bold text-slate-900">
-                {formatIdr(customer?.balance_idr ?? 0)}
+              <div className="text-xs font-medium text-slate-500">Saldo Ray-Point Anda</div>
+              <div className="text-xl font-bold text-blue-700">
+                {formatRayPoints(customer?.balance_idr ?? 0)}
+              </div>
+              <div className="text-[11px] text-slate-400">
+                Setara {formatIdr(customer?.balance_idr ?? 0)} (1 RP = Rp 1)
               </div>
             </div>
           </div>
@@ -296,9 +303,9 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
             <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
               Langkah 1
             </span>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">Bayar Kuota via QRIS</h2>
+            <h2 className="mt-3 text-sm font-semibold text-slate-900">Top Up QRIS → Dapat Ray-Point</h2>
             <p className="mt-1 text-xs leading-5 text-slate-600">
-              Pilih paket atau nominal, scan QRIS di bawah, lalu kirim konfirmasi transfer.
+              Pilih nominal paket RP, scan QRIS di bawah, lalu kirim konfirmasi untuk menambah saldo Ray-Point Anda.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -433,7 +440,7 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
               >
                 {submittingTopup
                   ? 'Mengirim Konfirmasi...'
-                  : `Konfirmasi Pembayaran ${formatIdr(effectiveAmount || 0)}`}
+                  : `Top Up ${formatRayPoints(effectiveAmount || 0)} (${formatIdr(effectiveAmount || 0)})`}
               </button>
             </form>
 
