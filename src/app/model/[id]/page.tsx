@@ -5,11 +5,12 @@ import { ArrowLeft, Image as ImageIcon, MessageSquare } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { CodeTabs } from '@/components/CodeTabs';
 import { ModelCostEstimator } from '@/components/ModelCostEstimator';
+import { ModelLogo } from '@/components/ModelLogo';
+import { RayPointAmount } from '@/components/RayPointBadge';
 import {
   DEFAULT_MARKUP_PERCENT,
   DEFAULT_USD_TO_IDR,
   applyPriceMarkup,
-  formatRayPoints,
   formatUsd,
   getModelById,
   getSimilarModels,
@@ -51,32 +52,35 @@ export default async function ModelDetailPage(props: {
           Kembali ke Katalog Model
         </Link>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-                  {model.family}
-                </span>
-                <span className="rounded-md bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                  Active
-                </span>
-                {model.tier === 'Budget' && (
-                  <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                    Budget Model
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3.5">
+              <ModelLogo family={model.family} modelId={model.id} size="lg" className="mt-1" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                    {model.family}
                   </span>
-                )}
+                  <span className="rounded-md bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                    Active
+                  </span>
+                  {model.tier === 'Budget' && (
+                    <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                      Budget Model
+                    </span>
+                  )}
+                </div>
+                <h1 className="mt-2.5 text-xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  {model.name}
+                </h1>
+                <code className="mt-1 inline-block break-all font-mono text-xs text-slate-500 sm:text-sm">
+                  {model.id}
+                </code>
+                {model.note && <p className="mt-2 text-sm text-slate-600">{model.note}</p>}
               </div>
-              <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                {model.name}
-              </h1>
-              <code className="mt-1 inline-block font-mono text-sm text-slate-500">
-                {model.id}
-              </code>
-              {model.note && <p className="mt-2 text-sm text-slate-600">{model.note}</p>}
             </div>
 
-            <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+            <div className="grid grid-cols-2 gap-3 text-xs text-slate-600 sm:flex sm:flex-wrap">
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
                 <div className="text-slate-500">Context Window</div>
                 <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
@@ -97,27 +101,27 @@ export default async function ModelDetailPage(props: {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 border-t border-slate-200 pt-6 sm:grid-cols-3">
+          <div className="mt-6 grid gap-3 border-t border-slate-200 pt-5 sm:grid-cols-3 sm:gap-4 sm:pt-6">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="text-xs font-medium text-slate-500">Input / 1M Token</div>
-              <div className="mt-1 font-mono text-xl font-bold text-slate-900">
-                {formatRayPoints(usdToRayPoints(sellIn, DEFAULT_USD_TO_IDR))}
+              <div className="mt-1.5 font-mono text-lg font-bold text-slate-900 sm:text-xl">
+                <RayPointAmount rp={usdToRayPoints(sellIn, DEFAULT_USD_TO_IDR)} size="sm" />
               </div>
-              {sellIn > 0 && <div className="text-xs text-slate-500">≈ {formatUsd(sellIn)}</div>}
+              {sellIn > 0 && <div className="mt-0.5 text-xs text-slate-500">≈ {formatUsd(sellIn)}</div>}
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="text-xs font-medium text-slate-500">Output / 1M Token</div>
-              <div className="mt-1 font-mono text-xl font-bold text-slate-900">
-                {formatRayPoints(usdToRayPoints(sellOut, DEFAULT_USD_TO_IDR))}
+              <div className="mt-1.5 font-mono text-lg font-bold text-slate-900 sm:text-xl">
+                <RayPointAmount rp={usdToRayPoints(sellOut, DEFAULT_USD_TO_IDR)} size="sm" />
               </div>
-              {sellOut > 0 && <div className="text-xs text-slate-500">≈ {formatUsd(sellOut)}</div>}
+              {sellOut > 0 && <div className="mt-0.5 text-xs text-slate-500">≈ {formatUsd(sellOut)}</div>}
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="text-xs font-medium text-slate-500">Biaya per Request</div>
-              <div className="mt-1 font-mono text-xl font-bold text-blue-700">
-                {formatRayPoints(usdToRayPoints(sellReq, DEFAULT_USD_TO_IDR))}
+              <div className="mt-1.5 font-mono text-lg font-bold text-blue-700 sm:text-xl">
+                <RayPointAmount rp={usdToRayPoints(sellReq, DEFAULT_USD_TO_IDR)} size="sm" />
               </div>
-              {sellReq > 0 && <div className="text-xs text-slate-500">≈ {formatUsd(sellReq)}</div>}
+              {sellReq > 0 && <div className="mt-0.5 text-xs text-slate-500">≈ {formatUsd(sellReq)}</div>}
             </div>
           </div>
         </section>
@@ -135,19 +139,29 @@ export default async function ModelDetailPage(props: {
           <section className="border-t border-slate-200 pt-8">
             <h2 className="text-base font-semibold text-slate-900">Model Serupa Lainnya</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {similar.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/model/${item.id}`}
-                  className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/30"
-                >
-                  <div className="font-semibold text-slate-900">{item.name}</div>
-                  <div className="mt-0.5 font-mono text-xs text-slate-500">{item.id}</div>
-                  <div className="mt-2 font-mono text-xs font-semibold text-blue-700">
-                    {formatUsd(applyPriceMarkup(item.baseRequestUsd))} / req
-                  </div>
-                </Link>
-              ))}
+              {similar.map((item) => {
+                const itemReq = applyPriceMarkup(item.baseRequestUsd, DEFAULT_MARKUP_PERCENT);
+                const itemRp = usdToRayPoints(itemReq, DEFAULT_USD_TO_IDR);
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/model/${item.id}`}
+                    className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/30"
+                  >
+                    <div className="flex items-center gap-2">
+                      <ModelLogo family={item.family} modelId={item.id} size="sm" />
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold text-slate-900">{item.name}</div>
+                        <div className="truncate font-mono text-[11px] text-slate-500">{item.id}</div>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between font-mono text-xs">
+                      <RayPointAmount rp={itemRp} size="xs" suffix=" / req" className="font-semibold text-blue-700" />
+                      <span className="text-slate-400">≈ {formatUsd(itemReq)}</span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </section>
         )}

@@ -3,15 +3,16 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Copy, Search, Image as ImageIcon, MessageSquare } from 'lucide-react';
+import { ModelLogo } from '@/components/ModelLogo';
+import { RayPointAmount } from '@/components/RayPointBadge';
 import {
   MODEL_CATALOG,
   DEFAULT_MARKUP_PERCENT,
   DEFAULT_USD_TO_IDR,
   applyPriceMarkup,
   formatUsd,
-  formatRayPoints,
-  usdToRayPoints,
   parseContextTokens,
+  usdToRayPoints,
   type ModelCatalogItem,
 } from '@/lib/models-catalog';
 
@@ -168,25 +169,160 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {FAMILIES.map((fam) => (
               <button
                 key={fam}
                 type="button"
                 onClick={() => setFamily(fam)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   family === fam
                     ? 'bg-blue-600 text-white'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {fam}
+                {fam !== 'All' && (
+                  <ModelLogo
+                    family={fam}
+                    size="xs"
+                    bare={family !== fam}
+                    className={family === fam ? 'border-white/30 bg-white' : ''}
+                  />
+                )}
+                <span>{fam}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="max-h-[560px] overflow-auto">
+        {/* Mobile Card View */}
+        <div className="divide-y divide-slate-200 md:hidden">
+          {filtered.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-500">
+              Tidak ada model yang cocok dengan pencarian Anda.
+            </div>
+          ) : (
+            <div className="max-h-[560px] divide-y divide-slate-200 overflow-y-auto">
+              {filtered.map((m) => {
+                const sellIn = applyPriceMarkup(m.baseInputUsdPer1M, markupPercent);
+                const sellOut = applyPriceMarkup(m.baseOutputUsdPer1M, markupPercent);
+                const sellReq = applyPriceMarkup(m.baseRequestUsd, markupPercent);
+                const rpIn = usdToRayPoints(sellIn, usdToIdr);
+                const rpOut = usdToRayPoints(sellOut, usdToIdr);
+                const rpReq = usdToRayPoints(sellReq, usdToIdr);
+
+                return (
+                  <div key={m.id} className="space-y-2.5 p-4">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <ModelLogo family={m.family} modelId={m.id} size="md" className="mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link
+                              href={`/model/${m.id}`}
+                              className="font-semibold text-slate-900 hover:text-blue-600"
+                            >
+                              {m.name}
+                            </Link>
+                            {m.tier === 'Budget' && (
+                              <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                Budget
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span className="break-all font-mono text-[11px] text-slate-500">
+                              {m.id}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyId(m.id)}
+                              title="Salin Model ID"
+                              className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                            >
+                              {copiedId === m.id ? (
+                                <>
+                                  <Check className="h-2.5 w-2.5 text-emerald-600" />
+                                  Tersalin
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-2.5 w-2.5" />
+                                  Copy
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 flex-col items-end gap-1 text-[11px] text-slate-600">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-semibold text-slate-700">
+                          {m.context}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          {m.capability === 'Supports images' ? (
+                            <ImageIcon className="h-3 w-3 text-blue-600" />
+                          ) : (
+                            <MessageSquare className="h-3 w-3 text-slate-400" />
+                          )}
+                          {m.capability === 'Supports images' ? 'Vision' : 'Text'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {m.note && <div className="text-[11px] text-slate-500">{m.note}</div>}
+
+                    <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 text-xs">
+                      <div>
+                        <div className="text-[10px] font-medium text-slate-500">Input /1M</div>
+                        <div className="mt-0.5 font-semibold text-slate-900">
+                          <RayPointAmount rp={rpIn} size="xs" />
+                        </div>
+                        {sellIn > 0 && (
+                          <div className="font-mono text-[10px] text-slate-400">
+                            {mode === 'admin'
+                              ? `Modal ${formatUsd(m.baseInputUsdPer1M)}`
+                              : `≈ ${formatUsd(sellIn)}`}
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-medium text-slate-500">Output /1M</div>
+                        <div className="mt-0.5 font-semibold text-slate-900">
+                          <RayPointAmount rp={rpOut} size="xs" />
+                        </div>
+                        {sellOut > 0 && (
+                          <div className="font-mono text-[10px] text-slate-400">
+                            {mode === 'admin'
+                              ? `Modal ${formatUsd(m.baseOutputUsdPer1M)}`
+                              : `≈ ${formatUsd(sellOut)}`}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] font-medium text-slate-500">Per Request</div>
+                        <div className="mt-0.5 font-semibold text-blue-700">
+                          <RayPointAmount rp={rpReq} size="xs" />
+                        </div>
+                        {sellReq > 0 && (
+                          <div className="font-mono text-[10px] text-slate-400">
+                            {mode === 'admin'
+                              ? `Modal ${formatUsd(m.baseRequestUsd)}`
+                              : `≈ ${formatUsd(sellReq)}`}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden max-h-[560px] overflow-auto md:block">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
               <tr>
@@ -225,47 +361,55 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                   const sellIn = applyPriceMarkup(m.baseInputUsdPer1M, markupPercent);
                   const sellOut = applyPriceMarkup(m.baseOutputUsdPer1M, markupPercent);
                   const sellReq = applyPriceMarkup(m.baseRequestUsd, markupPercent);
+                  const rpIn = usdToRayPoints(sellIn, usdToIdr);
+                  const rpOut = usdToRayPoints(sellOut, usdToIdr);
+                  const rpReq = usdToRayPoints(sellReq, usdToIdr);
 
                   return (
                     <tr key={m.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Link
-                            href={`/model/${m.id}`}
-                            className="font-semibold text-slate-900 hover:text-blue-600 hover:underline"
-                          >
-                            {m.name}
-                          </Link>
-                          {m.tier === 'Budget' && (
-                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                              Budget
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-1.5">
-                          <span className="font-mono text-xs text-slate-500">{m.id}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyId(m.id)}
-                            title="Salin Model ID"
-                            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100"
-                          >
-                            {copiedId === m.id ? (
-                              <>
-                                <Check className="h-2.5 w-2.5 text-emerald-600" />
-                                Tersalin
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-2.5 w-2.5" />
-                                Copy ID
-                              </>
+                        <div className="flex items-start gap-2.5">
+                          <ModelLogo family={m.family} modelId={m.id} size="sm" className="mt-0.5" />
+                          <div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Link
+                                href={`/model/${m.id}`}
+                                className="font-semibold text-slate-900 hover:text-blue-600 hover:underline"
+                              >
+                                {m.name}
+                              </Link>
+                              {m.tier === 'Budget' && (
+                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                  Budget
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1.5">
+                              <span className="font-mono text-xs text-slate-500">{m.id}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyId(m.id)}
+                                title="Salin Model ID"
+                                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100"
+                              >
+                                {copiedId === m.id ? (
+                                  <>
+                                    <Check className="h-2.5 w-2.5 text-emerald-600" />
+                                    Tersalin
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-2.5 w-2.5" />
+                                    Copy ID
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                            {m.note && (
+                              <div className="mt-0.5 text-[11px] text-slate-500">{m.note}</div>
                             )}
-                          </button>
+                          </div>
                         </div>
-                        {m.note && (
-                          <div className="mt-0.5 text-[11px] text-slate-500">{m.note}</div>
-                        )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700">
                         {m.context}
@@ -288,9 +432,9 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
                             <div className="font-semibold text-blue-700">{formatUsd(sellIn)}</div>
-                            {sellIn > 0 && (
-                              <div className="text-[11px] text-slate-400">
-                                {formatRayPoints(usdToRayPoints(sellIn, usdToIdr))}
+                            {rpIn > 0 && (
+                              <div className="mt-0.5 flex justify-end text-[11px] text-slate-500">
+                                <RayPointAmount rp={rpIn} size="xs" />
                               </div>
                             )}
                           </td>
@@ -299,9 +443,9 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
                             <div className="font-semibold text-blue-700">{formatUsd(sellOut)}</div>
-                            {sellOut > 0 && (
-                              <div className="text-[11px] text-slate-400">
-                                {formatRayPoints(usdToRayPoints(sellOut, usdToIdr))}
+                            {rpOut > 0 && (
+                              <div className="mt-0.5 flex justify-end text-[11px] text-slate-500">
+                                <RayPointAmount rp={rpOut} size="xs" />
                               </div>
                             )}
                           </td>
@@ -309,8 +453,8 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                             <div className="text-slate-500 line-through">
                               {formatUsd(m.baseRequestUsd)}
                             </div>
-                            <div className="font-semibold text-slate-900">
-                              {formatRayPoints(usdToRayPoints(sellReq, usdToIdr))}
+                            <div className="mt-0.5 flex justify-end font-semibold text-slate-900">
+                              <RayPointAmount rp={rpReq} size="xs" />
                             </div>
                             <div className="text-[11px] text-slate-400">≈ {formatUsd(sellReq)}</div>
                           </td>
@@ -318,24 +462,24 @@ export function ModelCatalogTable({ mode }: ModelCatalogTableProps) {
                       ) : (
                         <>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
-                            <div className="font-semibold text-slate-900">
-                              {formatRayPoints(usdToRayPoints(sellIn, usdToIdr))}
+                            <div className="flex justify-end font-semibold text-slate-900">
+                              <RayPointAmount rp={rpIn} size="xs" />
                             </div>
                             {sellIn > 0 && (
                               <div className="text-[11px] text-slate-400">≈ {formatUsd(sellIn)}</div>
                             )}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
-                            <div className="font-semibold text-slate-900">
-                              {formatRayPoints(usdToRayPoints(sellOut, usdToIdr))}
+                            <div className="flex justify-end font-semibold text-slate-900">
+                              <RayPointAmount rp={rpOut} size="xs" />
                             </div>
                             {sellOut > 0 && (
                               <div className="text-[11px] text-slate-400">≈ {formatUsd(sellOut)}</div>
                             )}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
-                            <div className="font-semibold text-blue-700">
-                              {formatRayPoints(usdToRayPoints(sellReq, usdToIdr))}
+                            <div className="flex justify-end font-semibold text-blue-700">
+                              <RayPointAmount rp={rpReq} size="xs" />
                             </div>
                             {sellReq > 0 && (
                               <div className="text-[11px] text-slate-400">≈ {formatUsd(sellReq)}</div>

@@ -116,7 +116,7 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12">
-      <div className="mx-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
+      <div className="mx-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-7">
         <div className="flex justify-center">
           <Link href="/">
             <RayAiLogo size="sm" />

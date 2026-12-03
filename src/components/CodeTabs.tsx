@@ -159,16 +159,16 @@ export function CodeTabs({ initialOrigin, modelId }: CodeTabsProps) {
     <div className="space-y-6">
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500">Base URL Ray AI</p>
-            <code className="mt-1 block font-mono text-sm font-medium text-slate-900 sm:text-base">
+            <code className="mt-1 block break-all font-mono text-sm font-medium text-slate-900 sm:text-base">
               {snippets.baseUrl}
             </code>
           </div>
           <button
             type="button"
             onClick={() => handleCopy(snippets.baseUrl, 'baseUrl')}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-2xs transition-colors hover:bg-slate-100"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-2xs transition-colors hover:bg-slate-100 sm:w-auto"
           >
             {copiedKey === 'baseUrl' ? (
               <>
@@ -186,8 +186,12 @@ export function CodeTabs({ initialOrigin, modelId }: CodeTabsProps) {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2.5 sm:px-4">
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Contoh integrasi">
+        <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div
+            className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+            role="tablist"
+            aria-label="Contoh integrasi"
+          >
             {(
               [
                 ['opencode', 'opencode.json', FileJson],

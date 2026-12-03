@@ -130,7 +130,7 @@ function LoginFormContent() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
+    <div className="mx-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-7">
       <div className="flex justify-center">
         <Link href="/">
           <RayAiLogo size="sm" />
