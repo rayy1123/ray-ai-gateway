@@ -1,23 +1,30 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Activity,
+  BookOpen,
   CheckCircle2,
   Clock,
+  Cpu,
   KeyRound,
   LogOut,
   Plus,
   Power,
   QrCode,
   RefreshCw,
+  Search,
+  Sparkles,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
-import { CodeTabs } from '@/components/CodeTabs';
 import { CreatedKeyModal } from '@/components/CreatedKeyModal';
+import { CustomerIntegrationTutorial } from '@/components/CustomerIntegrationTutorial';
 import { RayPointCoin } from '@/components/RayPointBadge';
 import {
   TOPUP_PACKAGES,
@@ -80,10 +87,23 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
   // Create API key form state
   const [newKeyName, setNewKeyName] = useState('');
   const [creatingKey, setCreatingKey] = useState(false);
+  const [lastCreatedKey, setLastCreatedKey] = useState<string | null>(null);
+  const [showDashNotice, setShowDashNotice] = useState(true);
+  const [showAgenticTip, setShowAgenticTip] = useState(true);
   const [createdKeyModal, setCreatedKeyModal] = useState<{
     name: string;
     rawKey: string;
   } | null>(null);
+
+  const dashboardStats = useMemo(() => {
+    const now = Date.now();
+    const activeKeys = keys.filter(
+      (k) => k.is_active && (!k.expires_at || new Date(k.expires_at).getTime() > now)
+    ).length;
+    const totalRequests = keys.reduce((sum, k) => sum + Number(k.used_requests ?? 0), 0);
+    const totalTokens = keys.reduce((sum, k) => sum + Number(k.used_total_tokens ?? 0), 0);
+    return { activeKeys, totalRequests, totalTokens };
+  }, [keys]);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -181,6 +201,7 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
       if (!res.ok || !json.rawKey) {
         throw new Error(json.error ?? 'Gagal membuat API key.');
       }
+      setLastCreatedKey(json.rawKey);
       setCreatedKeyModal({ name: newKeyName.trim(), rawKey: json.rawKey });
       setNewKeyName('');
       await loadOverview();
@@ -214,6 +235,7 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
     });
     const json = (await res.json()) as { rawKey?: string };
     if (res.ok && json.rawKey) {
+      setLastCreatedKey(json.rawKey);
       setCreatedKeyModal({ name: item.name, rawKey: json.rawKey });
       await loadOverview();
     }
@@ -247,30 +269,189 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
         }
       />
 
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Halo, {customer?.name ?? 'Developer'}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Top up kuota QRIS untuk mendapatkan <strong>Ray-Point (RP)</strong> (1 RP = Rp 1), buat API key <code className="font-mono text-xs text-slate-800">ray-...</code>, dan mulai pakai semua model AI.
+            <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+              {customer?.email ? `${customer.email} · ` : ''}Kelola saldo <strong>Ray-Point (RP)</strong>, API key <code className="font-mono text-xs text-slate-800">ray-...</code>, dan panduan pemasangan instan.
             </p>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs sm:px-5">
-            <RayPointCoin size="lg" />
-            <div>
-              <div className="text-xs font-medium text-slate-500">Saldo Ray-Point Anda</div>
-              <div className="text-xl font-bold text-blue-700">
-                {formatRayPoints(customer?.balance_idr ?? 0)}
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Setara {formatIdr(customer?.balance_idr ?? 0)} (1 RP = Rp 1)
+          <a
+            href="#api-keys"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-blue-700 sm:w-auto"
+          >
+            <Plus className="h-4 w-4" />
+            Buat API Key
+          </a>
+        </div>
+
+        {/* Highlight Announcement Banner */}
+        {showDashNotice && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-2xs ring-1 ring-indigo-100">
+                <Cpu className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">
+                  79+ Model AI Aktif &amp; Top Up Ray-Point (RP) 1:1
+                </div>
+                <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                  Sudah mendukung Claude 5.5, GPT-6.2, Gemini 4, DeepSeek V4.1, Qwen3, Kimi, dan GLM lewat satu key <code className="font-mono text-slate-800">ray-...</code>.
+                </p>
               </div>
             </div>
+
+            <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+              <Link
+                href="/#models"
+                className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
+              >
+                Lihat model →
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowDashNotice(false)}
+                aria-label="Tutup banner pengumuman"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-white/80 hover:text-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Balance Gradient Card + Quick Stats & Shortcuts */}
+        <section className="grid gap-4 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-2xl bg-linear-to-br from-blue-600 via-indigo-600 to-violet-700 p-5 text-white shadow-sm lg:col-span-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-blue-100">Saldo Ray-Point</span>
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                    LIVE
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void loadOverview()}
+                    aria-label="Muat ulang saldo"
+                    className="rounded-lg p-1 text-blue-100 hover:bg-white/10 hover:text-white"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center gap-3">
+                <RayPointCoin size="lg" />
+                <div>
+                  <div className="text-2xl font-bold tracking-tight sm:text-3xl">
+                    {formatRayPoints(customer?.balance_idr ?? 0)}
+                  </div>
+                  <div className="mt-0.5 text-xs text-blue-100">
+                    ≈ {formatIdr(customer?.balance_idr ?? 0)} (1 RP = Rp 1)
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <a
+                href="#topup-qris"
+                className="inline-flex items-center justify-center rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-indigo-700 shadow-2xs transition-colors hover:bg-blue-50 sm:text-sm"
+              >
+                Top up QRIS
+              </a>
+              <a
+                href="#tutorial-integrasi"
+                className="inline-flex items-center justify-center rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/25 sm:text-sm"
+              >
+                Tutorial Pasang
+              </a>
+            </div>
+          </div>
+
+          <div className="space-y-3 lg:col-span-7">
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
+                <div className="text-[11px] font-medium text-slate-500">API KEY AKTIF</div>
+                <div className="mt-1.5 text-lg font-bold text-slate-900 sm:text-2xl">
+                  {dashboardStats.activeKeys} / {keys.length}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-400">Siap dipakai</div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
+                <div className="text-[11px] font-medium text-slate-500">TOTAL REQUEST</div>
+                <div className="mt-1.5 text-lg font-bold text-slate-900 sm:text-2xl">
+                  {formatCompactNumber(dashboardStats.totalRequests)}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-400">Tercatat</div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
+                <div className="text-[11px] font-medium text-slate-500">VOLUME TOKEN</div>
+                <div className="mt-1.5 text-lg font-bold text-slate-900 sm:text-2xl">
+                  {formatCompactNumber(dashboardStats.totalTokens)}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-400">In + Output</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <a
+                href="#tutorial-integrasi"
+                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40"
+              >
+                <BookOpen className="h-4 w-4 text-blue-600" />
+                <span className="text-xs font-medium text-slate-700">Tutorial Pasang</span>
+              </a>
+              <Link
+                href="/#models"
+                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40"
+              >
+                <Sparkles className="h-4 w-4 text-indigo-600" />
+                <span className="text-xs font-medium text-slate-700">Model &amp; Harga</span>
+              </Link>
+              <Link
+                href="/cek-saldo"
+                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40"
+              >
+                <Search className="h-4 w-4 text-slate-700" />
+                <span className="text-xs font-medium text-slate-700">Cek Saldo Key</span>
+              </Link>
+              <Link
+                href="/status"
+                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40"
+              >
+                <Activity className="h-4 w-4 text-emerald-600" />
+                <span className="text-xs font-medium text-slate-700">Status Layanan</span>
+              </Link>
+            </div>
+
+            {showAgenticTip && (
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900">
+                <div>
+                  <div className="font-semibold">Pakai tool agentic (OpenCode, Cursor, Cline)?</div>
+                  <p className="mt-0.5 leading-5 text-amber-800">
+                    Set timeout minimal <strong>300 detik</strong> dan aktifkan <strong>stream SSE</strong> agar respons coding panjang tidak terputus di tengah jalan.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAgenticTip(false)}
+                  aria-label="Tutup tips agentic"
+                  className="shrink-0 rounded p-1 text-amber-700 hover:bg-amber-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
 
         {banner && (
           <div
@@ -293,8 +474,11 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
         )}
 
         {/* 3-Step Guide Cards */}
-        <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <section className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+          <a
+            href="#topup-qris"
+            className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/30 sm:p-5"
+          >
             <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
               Langkah 1
             </span>
@@ -302,8 +486,11 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
             <p className="mt-1 text-xs leading-5 text-slate-600">
               Pilih nominal paket RP, scan QRIS di bawah, lalu kirim konfirmasi untuk menambah saldo Ray-Point Anda.
             </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          </a>
+          <a
+            href="#api-keys"
+            className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/30 sm:p-5"
+          >
             <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
               Langkah 2
             </span>
@@ -311,20 +498,23 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
             <p className="mt-1 text-xs leading-5 text-slate-600">
               Generate API key pribadi Anda dan simpan kodenya di tempat aman.
             </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          </a>
+          <a
+            href="#tutorial-integrasi"
+            className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/30 sm:p-5"
+          >
             <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
               Langkah 3
             </span>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">Tempel ke OpenCode / IDE</h2>
+            <h2 className="mt-3 text-sm font-semibold text-slate-900">Ikuti Tutorial Pemasangan</h2>
             <p className="mt-1 text-xs leading-5 text-slate-600">
-              Salin konfigurasi <code className="font-mono">opencode.json</code> di bagian bawah dan langsung mulai coding.
+              Lihat lokasi file persis &amp; jenis kode untuk OpenCode, Cursor/Cline, <code className="font-mono">.env</code>, Python, atau Node.js.
             </p>
-          </div>
+          </a>
         </section>
 
         {/* Langkah 1: QRIS Payment Section */}
-        <section className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:grid-cols-12">
+        <section id="topup-qris" className="grid scroll-mt-20 gap-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
             <div className="flex items-center gap-2">
               <QrCode className="h-5 w-5 text-blue-600" />
@@ -495,7 +685,7 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
         </section>
 
         {/* Langkah 2: Customer API Keys */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+        <section id="api-keys" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
           <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
@@ -696,17 +886,23 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
           </div>
         </section>
 
-        {/* Langkah 3: Quickstart Config */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6">
-          <div className="mb-4">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Cara Pasang ke OpenCode &amp; Client AI
+        {/* Langkah 3: Tutorial Sesi Pemasangan Interaktif */}
+        <section id="tutorial-integrasi" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="mb-5">
+            <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              Tutorial Pemasangan Setelah Buat API Key
+            </span>
+            <h2 className="mt-2.5 text-lg font-semibold text-slate-900 sm:text-xl">
+              Taruh di Mana &amp; Jenis Kode Apa yang Dipakai?
             </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              Salin Base URL dan konfigurasi di bawah ini, lalu ganti <code className="font-mono">ray-YOUR_API_KEY</code> dengan key yang baru Anda buat.
+            <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm">
+              Pilih aplikasi atau bahasa pemrograman yang Anda gunakan di bawah ini untuk melihat lokasi file persisnya, format kode yang sesuai, dan menyalin konfigurasi siap jalan untuk layanan Ray AI.
             </p>
           </div>
-          <CodeTabs initialOrigin={initialOrigin} />
+          <CustomerIntegrationTutorial
+            initialOrigin={initialOrigin}
+            activeRawKey={lastCreatedKey}
+          />
         </section>
       </main>
 
@@ -714,6 +910,13 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
         <CreatedKeyModal
           keyName={createdKeyModal.name}
           rawKey={createdKeyModal.rawKey}
+          baseUrl={`${initialOrigin.replace(/\/+$/, '')}/v1`}
+          onOpenTutorial={() => {
+            setCreatedKeyModal(null);
+            document
+              .getElementById('tutorial-integrasi')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
           onClose={() => setCreatedKeyModal(null)}
         />
       )}

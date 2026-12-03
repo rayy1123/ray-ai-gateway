@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { Layers, Radio, PlugZap, ArrowRight } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { CodeTabs } from '@/components/CodeTabs';
+import { HeroCodeTerminal } from '@/components/HeroCodeTerminal';
 import { ModelCatalogTable } from '@/components/ModelCatalogTable';
 import { ModelLogo, type ModelFamily } from '@/components/ModelLogo';
 import { RayPointAmount, RayPointCoin } from '@/components/RayPointBadge';
@@ -50,53 +51,72 @@ export default async function HomePage() {
     <div className="min-h-screen bg-white text-slate-900">
       <Navbar active="docs" />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-16">
-        <section className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-            All-Model OpenAI-Compatible API · by Ratechs
-          </div>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.15]">
-            Satu API Key untuk Mengakses Semua Model AI
-          </h1>
-          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
-            Gunakan satu API key <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">ray-...</code> untuk mengakses model coding, reasoning, chat, dan multimodal terbaik melalui endpoint standar OpenAI dengan streaming SSE real-time dan isi ulang kuota praktis via QRIS.
-          </p>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-14">
+        <section className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+              Endpoint Kompatibel OpenAI · by Ratechs
+            </div>
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12]">
+              Satu API untuk semua model AI terbaik.
+            </h1>
+            <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+              Claude, GPT, Gemini, DeepSeek, Qwen, Kimi, dan GLM lewat satu base URL <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">/v1</code> dengan key <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">ray-...</code> dan top up QRIS praktis.
+            </p>
 
-          <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-            <Link
-              href="/register"
-              className="rounded-xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
-            >
-              Daftar &amp; Buat API Key
-            </Link>
-            <Link
-              href="/login"
-              className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
-            >
-              Login ke Dashboard
-            </Link>
-            <Link
-              href="/cek-saldo"
-              className="rounded-xl border border-transparent px-4 py-2.5 text-center text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:py-3"
-            >
-              Cek Kuota Key
-            </Link>
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            {FEATURED_PROVIDERS.map((p) => (
-              <span
-                key={p.family}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-1 text-xs font-medium text-slate-700"
+            <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <Link
+                href="/register"
+                className="rounded-xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
               >
-                <ModelLogo family={p.family} size="xs" bare />
-                {p.label}
+                Buat API key gratis
+              </Link>
+              <Link
+                href="/#models"
+                className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+              >
+                Lihat harga
+              </Link>
+              <Link
+                href="/cek-saldo"
+                className="rounded-xl border border-transparent px-4 py-2.5 text-center text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:py-3"
+              >
+                Cek kuota key
+              </Link>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <RayPointCoin size="xs" />
+                <strong>1 RP = Rp 1</strong> isi ulang Ray-Point
               </span>
-            ))}
+              <span>
+                <strong>79+</strong> model aktif
+              </span>
+              <span>
+                <strong>Streaming SSE</strong> real-time
+              </span>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              {FEATURED_PROVIDERS.map((p) => (
+                <span
+                  key={p.family}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-1 text-xs font-medium text-slate-700"
+                >
+                  <ModelLogo family={p.family} size="xs" bare />
+                  {p.label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="min-w-0 lg:col-span-6">
+            <HeroCodeTerminal initialOrigin={origin} />
           </div>
         </section>
 
-        <section className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-12 grid gap-4 sm:mt-14 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
               <Layers className="h-4 w-4" />
@@ -197,6 +217,65 @@ export default async function HomePage() {
                 </Link>
               );
             })}
+          </div>
+        </section>
+
+        {/* Mulai dalam 2 menit */}
+        <section className="mt-12 rounded-2xl border border-slate-200 bg-slate-50/60 p-5 sm:p-7">
+          <h2 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+            Mulai dalam 2 menit
+          </h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                1
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">
+                  Daftar &amp; buat API key
+                </div>
+                <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                  Buat akun gratis lewat Google, OTP Email, atau password. Key diawali <code className="font-mono text-slate-800">ray-</code>.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                2
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">Ganti base URL</div>
+                <p className="mt-0.5 break-all text-xs leading-5 text-slate-600">
+                  Arahkan <code className="font-mono text-slate-800">{origin}/v1</code> di OpenCode, Cursor, SDK, atau <code className="font-mono">.env</code>.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                3
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">Kirim request</div>
+                <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                  Pilih model, pemakaian request &amp; token tercatat real-time di dashboard Anda.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <Link
+              href="/register"
+              className="rounded-xl bg-blue-600 px-5 py-2.5 text-center text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-blue-700"
+            >
+              Buat API key
+            </Link>
+            <a
+              href="#integrasi"
+              className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-center text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+            >
+              Baca dokumentasi
+            </a>
           </div>
         </section>
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { RayAiLogo } from '@/components/RayAiLogo';
+import { AnnouncementBell } from '@/components/AnnouncementModal';
 
 interface NavbarProps {
   active?: 'docs' | 'customer' | 'admin' | 'auth';
@@ -58,6 +59,7 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
             >
               Login
             </Link>
+            <AnnouncementBell autoOpen={active === 'docs'} />
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -82,6 +84,7 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
             >
               Dashboard
             </Link>
+            <AnnouncementBell autoOpen />
             {rightSlot}
             <button
               type="button"
