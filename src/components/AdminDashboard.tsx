@@ -323,10 +323,10 @@ export function AdminDashboard() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Dashboard API Gateway
+              Dashboard API Ray AI
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Kelola key <code className="font-mono text-xs text-slate-800">ray-...</code> pembeli Geraikita, batas kuota, masa aktif, dan pantau pemakaian.
+              Kelola key <code className="font-mono text-xs text-slate-800">ray-...</code> pembeli, pasangan upstream key, batas kuota, masa aktif, dan pantau pemakaian.
             </p>
           </div>
 

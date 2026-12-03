@@ -20,7 +20,7 @@ export function buildDocSnippets(origin: string): DocSnippets {
       provider: {
         'ray-ai': {
           npm: '@ai-sdk/openai-compatible',
-          name: 'Ray AI (Geraikita)',
+          name: 'Ray AI',
           options: {
             baseURL: baseUrl,
             apiKey: 'ray-YOUR_API_KEY',

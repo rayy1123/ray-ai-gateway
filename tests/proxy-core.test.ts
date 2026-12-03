@@ -102,8 +102,10 @@ describe('upstream URL, headers, body injection, and error masking', () => {
     expect(invalid.isStream).toBe(false);
   });
 
-  it('masks upstream 401/403 and 5xx errors as neutral Ray AI errors', () => {
-    expect(maskUpstreamError(401)).toMatchObject({ status: 503, code: 'upstream_auth_unavailable' });
+  it('masks upstream 401/403 and 5xx errors as neutral Ray AI errors without leaking private branding', () => {
+    const err401 = maskUpstreamError(401);
+    expect(err401).toMatchObject({ status: 503, code: 'upstream_auth_unavailable' });
+    expect(err401?.message.toLowerCase()).not.toContain('geraikita');
     expect(maskUpstreamError(403)).toMatchObject({ status: 503, code: 'upstream_auth_unavailable' });
     expect(maskUpstreamError(500)).toMatchObject({ status: 502, code: 'upstream_unavailable' });
     expect(maskUpstreamError(502)).toMatchObject({ status: 502, code: 'upstream_unavailable' });

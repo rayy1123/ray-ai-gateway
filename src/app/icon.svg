@@ -1,0 +1,11 @@
+<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="rayFavGrad" x1="4" y1="3" x2="32" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+  </defs>
+  <rect width="36" height="36" rx="10" fill="url(#rayFavGrad)" />
+  <path d="M20.2 7.5L11.5 19.2H17.6L15.8 28.5L24.5 16.8H18.4L20.2 7.5Z" fill="white" />
+  <circle cx="26.5" cy="9.5" r="1.75" fill="#93C5FD" />
+</svg>

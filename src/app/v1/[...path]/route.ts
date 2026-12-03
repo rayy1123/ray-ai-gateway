@@ -155,7 +155,7 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
   } catch {
     return openAiErrorResponse(
       503,
-      'Konfigurasi gateway Ray AI belum lengkap. Hubungi admin Geraikita.',
+      'Layanan Ray AI belum siap menerima permintaan. Silakan hubungi tim support Ray AI.',
       'service_unavailable_error',
       'gateway_misconfigured'
     );
@@ -164,7 +164,7 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
   if (!upstreamApiKey) {
     return openAiErrorResponse(
       503,
-      'Upstream API key untuk key Ray AI ini belum diatur. Hubungi admin Geraikita.',
+      'API key Anda belum terhubung ke layanan model. Silakan hubungi tim support Ray AI.',
       'service_unavailable_error',
       'gateway_misconfigured'
     );
@@ -212,7 +212,7 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
     });
     return openAiErrorResponse(
       502,
-      'Gateway Ray AI gagal menghubungi layanan AI. Silakan coba beberapa saat lagi.',
+      'Layanan Ray AI sedang tidak dapat dihubungi. Silakan coba beberapa saat lagi.',
       'api_error',
       'upstream_network_error'
     );

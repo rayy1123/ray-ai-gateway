@@ -222,7 +222,7 @@ export function maskUpstreamError(status: number): ProxyErrorDescriptor | null {
       type: 'service_unavailable_error',
       code: 'upstream_auth_unavailable',
       message:
-        'Layanan Ray AI sedang mengalami gangguan otentikasi sementara. Silakan coba lagi atau hubungi admin Geraikita.',
+        'Layanan Ray AI sedang mengalami gangguan sementara. Silakan coba lagi atau hubungi tim support Ray AI.',
     };
   }
   if (status >= 500) {

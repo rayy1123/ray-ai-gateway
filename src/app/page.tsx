@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { ShieldCheck, Radio, KeyRound } from 'lucide-react';
+import { Layers, ShieldCheck, Radio, PlugZap } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { CodeTabs } from '@/components/CodeTabs';
 
@@ -19,56 +19,86 @@ export default async function HomePage() {
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <section className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-            OpenAI-Compatible API Gateway
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            All-Model OpenAI-Compatible API
           </div>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Hubungkan OpenCode dan client AI Anda ke Ray AI dalam hitungan detik
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.15]">
+            Satu API Key untuk Mengakses Semua Model AI
           </h1>
-          <p className="mt-4 text-base leading-7 text-slate-600">
-            Gunakan API key pribadi berawalan <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">ray-...</code> dari admin Geraikita untuk mengakses seluruh model AI dengan dukungan penuh streaming Server-Sent Events (SSE).
+          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+            Gunakan satu API key <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm text-slate-800">ray-...</code> untuk mengakses model coding, reasoning, chat, dan embeddings dari berbagai penyedia AI terkemuka melalui endpoint standar OpenAI dengan streaming SSE real-time.
           </p>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
+              Format Standar <span className="font-mono text-slate-900">/v1</span>
+            </span>
+            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
+              Streaming SSE Tanpa Buffering
+            </span>
+            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
+              Siap Pakai di OpenCode &amp; SDK
+            </span>
+          </div>
         </section>
 
-        <section className="mt-10 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <section className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <KeyRound className="h-4 w-4" />
+              <Layers className="h-4 w-4" />
             </div>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">1. Siapkan Key ray-...</h2>
+            <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
+              All-Model dalam Satu Key
+            </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-600">
-              Dapatkan API key pribadi dari admin Geraikita. Simpan dengan aman di konfigurasi lokal Anda.
+              Akses berbagai model flagship dalam satu API key terpadu tanpa perlu mengelola banyak akun.
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
               <Radio className="h-4 w-4" />
             </div>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">2. Arahkan Base URL</h2>
+            <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
+              Streaming SSE Real-Time
+            </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-600">
-              Set Base URL OpenAI-compatible client ke alamat <code className="font-mono text-xs text-slate-800">/v1</code> Ray AI di bawah ini.
+              Token mengalir langsung tanpa jeda buffering untuk sesi coding yang responsif di IDE maupun CLI.
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <PlugZap className="h-4 w-4" />
+            </div>
+            <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
+              Drop-In OpenAI Compatible
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-slate-600">
+              Langsung kompatibel dengan OpenCode, Cursor, Cline, serta library resmi Python dan Node.js.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
               <ShieldCheck className="h-4 w-4" />
             </div>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">3. Streaming SSE Lancar</h2>
+            <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
+              Privasi &amp; Kuota Terukur
+            </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-600">
-              Mendukung respons real-time tanpa buffering untuk OpenCode, Cursor/CLI, maupun skrip Python &amp; Node.js.
+              Koneksi terenkripsi TLS penuh dengan isolasi key pribadi dan pencatatan pemakaian yang akurat.
             </p>
           </div>
         </section>
 
-        <section className="mt-12" aria-labelledby="integration-heading">
+        <section id="integrasi" className="mt-14 scroll-mt-20" aria-labelledby="integration-heading">
           <div className="mb-4">
             <h2 id="integration-heading" className="text-xl font-semibold text-slate-900">
-              Contoh Konfigurasi &amp; Uji Koneksi
+              Panduan Integrasi Cepat
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Ganti <code className="font-mono text-slate-800">ray-YOUR_API_KEY</code> dengan API key yang Anda terima dari admin.
+              Salin Base URL di bawah ini dan ganti <code className="font-mono text-slate-800">ray-YOUR_API_KEY</code> dengan API key Ray AI milik Anda.
             </p>
           </div>
 
@@ -76,7 +106,7 @@ export default async function HomePage() {
         </section>
 
         <section className="mt-14 grid gap-8 border-t border-slate-200 pt-10 lg:grid-cols-2">
-          <div>
+          <div id="endpoint" className="scroll-mt-20">
             <h2 className="text-lg font-semibold text-slate-900">Endpoint yang Didukung</h2>
             <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
               <table className="w-full text-left text-sm">
@@ -91,7 +121,7 @@ export default async function HomePage() {
                   <tr>
                     <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-700">GET</td>
                     <td className="px-4 py-2.5 font-mono text-xs">/v1/models</td>
-                    <td className="px-4 py-2.5">Daftar seluruh model yang tersedia</td>
+                    <td className="px-4 py-2.5">Daftar seluruh model AI yang tersedia</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-2.5 font-mono text-xs font-semibold text-emerald-700">POST</td>
@@ -113,7 +143,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div>
+          <div id="faq" className="scroll-mt-20">
             <h2 className="text-lg font-semibold text-slate-900">Pertanyaan Umum</h2>
             <dl className="mt-4 space-y-4">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -126,16 +156,31 @@ export default async function HomePage() {
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <dt className="text-sm font-semibold text-slate-900">
+                  Bagaimana melihat daftar model yang tersedia?
+                </dt>
+                <dd className="mt-1 text-sm leading-6 text-slate-600">
+                  Panggil endpoint <code className="font-mono text-xs">GET /v1/models</code> menggunakan header <code className="font-mono text-xs">Authorization: Bearer ray-YOUR_API_KEY</code> untuk melihat seluruh ID model aktif.
+                </dd>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <dt className="text-sm font-semibold text-slate-900">
                   Kenapa muncul error 403 atau 429?
                 </dt>
                 <dd className="mt-1 text-sm leading-6 text-slate-600">
-                  Status <code className="font-mono text-xs">403</code> menandakan key dinonaktifkan atau masa aktifnya habis, sedangkan <code className="font-mono text-xs">429</code> berarti kuota request atau token paket Anda telah tercapai. Hubungi admin Geraikita untuk perpanjangan.
+                  Status <code className="font-mono text-xs">403</code> menandakan key nonaktif atau masa aktifnya habis, sedangkan <code className="font-mono text-xs">429</code> berarti kuota paket Anda telah tercapai. Hubungi tim support Ray AI untuk perpanjangan.
                 </dd>
               </div>
             </dl>
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-slate-200 bg-slate-50/70">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
+          <span>Ray AI — All-Model OpenAI-Compatible API</span>
+          <span>Compatible with OpenCode, Cursor &amp; OpenAI SDK</span>
+        </div>
+      </footer>
     </div>
   );
 }

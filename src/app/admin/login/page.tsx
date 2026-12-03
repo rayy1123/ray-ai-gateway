@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Lock, Zap } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import { RayAiLogo } from '@/components/RayAiLogo';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -38,14 +39,11 @@ export default function AdminLoginPage() {
   return (
     <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12">
       <div className="mx-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
-            <Zap className="h-4 w-4" />
+        <div className="flex items-center justify-between">
+          <RayAiLogo size="sm" />
+          <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
+            Admin Console
           </span>
-          <div>
-            <h1 className="text-lg font-semibold text-slate-900">Ray AI Admin</h1>
-            <p className="text-xs text-slate-500">Geraikita Gateway Console</p>
-          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
