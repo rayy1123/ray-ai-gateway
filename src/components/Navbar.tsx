@@ -2,42 +2,66 @@ import Link from 'next/link';
 import { RayAiLogo } from '@/components/RayAiLogo';
 
 interface NavbarProps {
-  active?: 'docs' | 'admin';
+  active?: 'docs' | 'customer' | 'admin' | 'auth';
   rightSlot?: React.ReactNode;
 }
 
 export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link href="/" className="flex shrink-0 items-center">
           <RayAiLogo size="sm" />
         </Link>
 
-        {active === 'docs' ? (
-          <nav className="flex items-center gap-2 sm:gap-6">
-            <a
-              href="#integrasi"
-              className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+        {active === 'docs' || active === 'auth' ? (
+          <nav className="flex items-center gap-1.5 sm:gap-3">
+            <Link
+              href="/#models"
+              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:inline-block"
+            >
+              Model &amp; Harga
+            </Link>
+            <Link
+              href="/#integrasi"
+              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:inline-block"
             >
               Integrasi
-            </a>
-            <a
-              href="#endpoint"
-              className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-            >
-              Endpoint
-            </a>
-            <a
-              href="#faq"
-              className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            </Link>
+            <Link
+              href="/#faq"
+              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 md:inline-block"
             >
               FAQ
-            </a>
-            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              API Operational
-            </span>
+            </Link>
+            <Link
+              href="/register"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              Daftar
+            </Link>
+            <Link
+              href="/login"
+              className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-blue-700"
+            >
+              Login
+            </Link>
+          </nav>
+        ) : active === 'customer' ? (
+          <nav className="flex items-center gap-2 sm:gap-4">
+            <Link
+              href="/"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            >
+              Beranda
+            </Link>
+            <Link
+              href="/dashboard"
+              className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700"
+            >
+              Dashboard
+            </Link>
+            {rightSlot}
           </nav>
         ) : (
           <nav className="flex items-center gap-2 sm:gap-4">
@@ -45,13 +69,13 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
               href="/"
               className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
-              Halaman Utama
+              Beranda
             </Link>
             <Link
               href="/admin"
               className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700"
             >
-              Dashboard
+              Admin Console
             </Link>
             {rightSlot}
           </nav>

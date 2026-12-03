@@ -1,8 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseConfig } from '@/lib/env';
 
+export interface CustomerRow {
+  id: string;
+  name: string;
+  email: string;
+  password_hash: string;
+  balance_idr: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ApiKeyRow {
   id: string;
+  customer_id?: string | null;
   name: string;
   notes: string | null;
   key_hash: string;
@@ -18,6 +29,19 @@ export interface ApiKeyRow {
   used_completion_tokens: number;
   used_total_tokens: number;
   last_used_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TopupOrderRow {
+  id: string;
+  customer_id: string;
+  package_name: string;
+  amount_idr: number;
+  sender_name: string | null;
+  notes: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_note: string | null;
   created_at: string;
   updated_at: string;
 }

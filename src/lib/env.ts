@@ -9,6 +9,7 @@ export interface SupabaseConfig {
 }
 
 export interface AdminConfig {
+  email: string;
   password: string;
   sessionSecret: string;
 }
@@ -39,6 +40,7 @@ export function getSupabaseConfig(): SupabaseConfig {
 
 export function getAdminConfig(): AdminConfig {
   return {
+    email: (process.env.ADMIN_EMAIL?.trim() || 'admin@rayai.id').toLowerCase(),
     password: requireEnv('ADMIN_PASSWORD'),
     sessionSecret: requireEnv('ADMIN_SESSION_SECRET'),
   };

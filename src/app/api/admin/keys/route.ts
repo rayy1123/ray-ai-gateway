@@ -9,7 +9,9 @@ import { generateRayApiKey, hashApiKey } from '@/lib/crypto';
 import { getSupabaseAdmin, type ApiKeyRow } from '@/lib/supabase';
 
 const PUBLIC_KEY_COLUMNS =
-  'id, name, notes, key_prefix, upstream_key_prefix, is_active, expires_at, max_requests, max_tokens, used_requests, used_prompt_tokens, used_completion_tokens, used_total_tokens, last_used_at, created_at, updated_at';
+  'id, customer_id, name, notes, key_prefix, upstream_key_prefix, is_active, expires_at, max_requests, max_tokens, used_requests, used_prompt_tokens, used_completion_tokens, used_total_tokens, last_used_at, created_at, updated_at';
+
+const ADMIN_KEY_SELECT = `${PUBLIC_KEY_COLUMNS}, customers(name, email)`;
 
 export async function GET(request: Request): Promise<Response> {
   const unauthorized = await requireAdminApiAuth(request);
@@ -19,7 +21,7 @@ export async function GET(request: Request): Promise<Response> {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('api_keys')
-      .select(PUBLIC_KEY_COLUMNS)
+      .select(ADMIN_KEY_SELECT)
       .order('created_at', { ascending: false });
 
     if (error) {

@@ -1,10 +1,22 @@
--- Ray AI (Geraikita) — Supabase PostgreSQL Schema
--- Jalankan file ini di Supabase SQL Editor.
+-- Ray AI (by Ratechs) — Supabase PostgreSQL Schema
+-- Jalankan seluruh isi file ini di Supabase SQL Editor.
 
 create extension if not exists pgcrypto;
 
+create table if not exists public.customers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null unique,
+  password_hash text not null,
+  balance_idr bigint not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint customers_balance_non_negative check (balance_idr >= 0)
+);
+
 create table if not exists public.api_keys (
   id uuid primary key default gen_random_uuid(),
+  customer_id uuid references public.customers(id) on delete set null,
   name text not null,
   notes text,
   key_hash text not null unique,
@@ -28,6 +40,22 @@ create table if not exists public.api_keys (
 
 alter table public.api_keys add column if not exists upstream_key_encrypted text;
 alter table public.api_keys add column if not exists upstream_key_prefix text;
+alter table public.api_keys add column if not exists customer_id uuid references public.customers(id) on delete set null;
+
+create table if not exists public.topup_orders (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid not null references public.customers(id) on delete cascade,
+  package_name text not null,
+  amount_idr bigint not null,
+  sender_name text,
+  notes text,
+  status text not null default 'pending',
+  admin_note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint topup_orders_amount_positive check (amount_idr > 0),
+  constraint topup_orders_status_valid check (status in ('pending', 'approved', 'rejected'))
+);
 
 create table if not exists public.usage_logs (
   id uuid primary key default gen_random_uuid(),
@@ -45,11 +73,17 @@ create table if not exists public.usage_logs (
   created_at timestamptz not null default now()
 );
 
+create index if not exists idx_customers_email on public.customers(email);
 create index if not exists idx_api_keys_key_hash on public.api_keys(key_hash);
+create index if not exists idx_api_keys_customer_id on public.api_keys(customer_id);
+create index if not exists idx_topup_orders_customer_created on public.topup_orders(customer_id, created_at desc);
+create index if not exists idx_topup_orders_status_created on public.topup_orders(status, created_at desc);
 create index if not exists idx_usage_logs_key_created on public.usage_logs(api_key_id, created_at desc);
 create index if not exists idx_usage_logs_created_at on public.usage_logs(created_at desc);
 
+alter table public.customers enable row level security;
 alter table public.api_keys enable row level security;
+alter table public.topup_orders enable row level security;
 alter table public.usage_logs enable row level security;
 
 create or replace function public.record_api_key_usage(
@@ -136,6 +170,41 @@ begin
 end;
 $$;
 
+create or replace function public.approve_topup_order(
+  p_order_id uuid,
+  p_admin_note text default null
+)
+returns setof public.topup_orders
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order public.topup_orders;
+begin
+  update public.topup_orders
+  set
+    status = 'approved',
+    admin_note = coalesce(p_admin_note, admin_note),
+    updated_at = now()
+  where id = p_order_id
+    and status = 'pending'
+  returning * into v_order;
+
+  if not found then
+    return;
+  end if;
+
+  update public.customers
+  set
+    balance_idr = balance_idr + v_order.amount_idr,
+    updated_at = now()
+  where id = v_order.customer_id;
+
+  return next v_order;
+end;
+$$;
+
 revoke all on function public.record_api_key_usage(
   uuid, text, text, text, boolean, integer, integer, integer, integer, integer, text
 ) from public, anon, authenticated;
@@ -145,3 +214,6 @@ grant execute on function public.record_api_key_usage(
 
 revoke all on function public.reset_api_key_usage(uuid) from public, anon, authenticated;
 grant execute on function public.reset_api_key_usage(uuid) to service_role;
+
+revoke all on function public.approve_topup_order(uuid, text) from public, anon, authenticated;
+grant execute on function public.approve_topup_order(uuid, text) to service_role;
