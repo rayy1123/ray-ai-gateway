@@ -9,10 +9,9 @@ import { findStoreProductBySlug, generateInvoiceCode } from '@/lib/store-service
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-async function getOptionalCustomerSession(request: Request) {
+async function getAuthClaims(request: Request) {
   const cookieValue = extractCookieFromHeader(request.headers.get('cookie'), ADMIN_SESSION_COOKIE);
-  const claims = await verifySessionCookieValue(cookieValue);
-  return claims && claims.role === 'customer' ? claims : null;
+  return verifySessionCookieValue(cookieValue);
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -51,8 +50,8 @@ export async function GET(request: Request): Promise<Response> {
       return NextResponse.json({ order: data as StoreOrderRow });
     }
 
-    const session = await getOptionalCustomerSession(request);
-    if (!session) {
+    const session = await getAuthClaims(request);
+    if (!session || session.role !== 'customer') {
       return NextResponse.json({ error: 'Silakan login atau masukkan kode invoice & email.' }, { status: 401 });
     }
 
@@ -74,6 +73,14 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const session = await getAuthClaims(request);
+  if (!session) {
+    return NextResponse.json(
+      { error: 'Silakan login terlebih dahulu sebelum melakukan pembelian dan konfirmasi pembayaran QRIS.' },
+      { status: 401 }
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -124,7 +131,8 @@ export async function POST(request: Request): Promise<Response> {
   const unitPriceIdr = product.sellPriceIdr;
   const totalPriceIdr = unitPriceIdr * quantity;
   const invoiceCode = generateInvoiceCode();
-  const session = await getOptionalCustomerSession(request);
+  const customerId = session.role === 'customer' ? session.customerId : null;
+  const resolvedEmail = session.role === 'customer' ? session.email.toLowerCase() : buyerEmail;
 
   try {
     const supabase = getSupabaseAdmin();
@@ -132,14 +140,14 @@ export async function POST(request: Request): Promise<Response> {
       .from('store_orders')
       .insert({
         invoice_code: invoiceCode,
-        customer_id: session?.customerId ?? null,
+        customer_id: customerId,
         product_slug: product.slug,
         product_title: product.title,
         quantity,
         unit_price_idr: unitPriceIdr,
         total_price_idr: totalPriceIdr,
         buyer_name: buyerName,
-        buyer_email: buyerEmail,
+        buyer_email: resolvedEmail,
         buyer_contact: buyerContact,
         buyer_input: buyerInput,
         payment_sender: paymentSender,

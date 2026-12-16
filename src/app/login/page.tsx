@@ -39,6 +39,9 @@ const QUERY_ERRORS: Record<string, string> = {
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const rawNext = searchParams.get('next');
+  const safeNext =
+    rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
   const [authMode, setAuthMode] = useState<'password' | 'otp'>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -71,7 +74,9 @@ function LoginFormContent() {
         setError(json.error ?? 'Email atau password salah.');
         return;
       }
-      router.push(json.redirectTo ?? '/dashboard');
+      const dest =
+        json.redirectTo === '/admin' ? '/admin' : safeNext ?? json.redirectTo ?? '/dashboard';
+      router.push(dest);
       router.refresh();
     } catch {
       setError('Gagal menghubungi server. Periksa koneksi Anda.');
@@ -120,7 +125,9 @@ function LoginFormContent() {
         setError(json.error ?? 'Kode OTP tidak valid.');
         return;
       }
-      router.push(json.redirectTo ?? '/dashboard');
+      const dest =
+        json.redirectTo === '/admin' ? '/admin' : safeNext ?? json.redirectTo ?? '/dashboard';
+      router.push(dest);
       router.refresh();
     } catch {
       setError('Gagal menghubungi server.');

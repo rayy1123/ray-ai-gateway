@@ -26,9 +26,11 @@ export default async function StoreProductDetailPage(props: {
         <StoreCheckoutClient
           product={stripPrivateProductFields(product)}
           initialCustomer={
-            session && session.role === 'customer'
+            session?.role === 'customer'
               ? { name: session.name, email: session.email }
-              : null
+              : session?.role === 'admin'
+                ? { name: 'Admin Ray AI', email: 'admin@rayai.id' }
+                : null
           }
         />
       </main>
