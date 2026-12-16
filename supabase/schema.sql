@@ -88,6 +88,70 @@ create table if not exists public.email_otps (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.store_products (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  title text not null,
+  category text not null,
+  badge text,
+  delivery_type text not null default 'instant',
+  delivery_estimate text not null default 'Instan ± 1 mnt kirim',
+  base_price_idr bigint not null,
+  sell_price_idr bigint not null,
+  compare_at_idr bigint,
+  stock integer not null default 99,
+  sold_count integer not null default 0,
+  rating numeric(2,1) not null default 5.0,
+  review_count integer not null default 0,
+  is_flash_sale boolean not null default false,
+  is_active boolean not null default true,
+  requires_customer_input text,
+  warranty_days integer not null default 0,
+  description text not null default '',
+  theme text not null default 'blue',
+  icon_label text not null default 'Digital',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint store_products_price_positive check (sell_price_idr > 0 and base_price_idr >= 0),
+  constraint store_products_stock_non_negative check (stock >= 0)
+);
+
+create table if not exists public.store_orders (
+  id uuid primary key default gen_random_uuid(),
+  invoice_code text not null unique,
+  customer_id uuid references public.customers(id) on delete set null,
+  product_slug text not null,
+  product_title text not null,
+  quantity integer not null default 1,
+  unit_price_idr bigint not null,
+  total_price_idr bigint not null,
+  buyer_name text not null,
+  buyer_email text not null,
+  buyer_contact text not null,
+  buyer_input text,
+  payment_sender text,
+  payment_note text,
+  status text not null default 'awaiting_verification',
+  delivery_payload text,
+  admin_note text,
+  warranty_claim_note text,
+  warranty_requested_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint store_orders_qty_positive check (quantity > 0),
+  constraint store_orders_total_positive check (total_price_idr > 0),
+  constraint store_orders_status_valid check (
+    status in (
+      'awaiting_verification',
+      'processing',
+      'delivered',
+      'rejected',
+      'warranty_requested',
+      'warranty_resolved'
+    )
+  )
+);
+
 create index if not exists idx_customers_email on public.customers(email);
 create index if not exists idx_email_otps_email_created on public.email_otps(email, created_at desc);
 create index if not exists idx_api_keys_key_hash on public.api_keys(key_hash);
@@ -96,15 +160,21 @@ create index if not exists idx_topup_orders_customer_created on public.topup_ord
 create index if not exists idx_topup_orders_status_created on public.topup_orders(status, created_at desc);
 create index if not exists idx_usage_logs_key_created on public.usage_logs(api_key_id, created_at desc);
 create index if not exists idx_usage_logs_created_at on public.usage_logs(created_at desc);
+create index if not exists idx_store_products_category on public.store_products(category);
+create index if not exists idx_store_orders_invoice on public.store_orders(invoice_code);
+create index if not exists idx_store_orders_email_created on public.store_orders(buyer_email, created_at desc);
+create index if not exists idx_store_orders_status_created on public.store_orders(status, created_at desc);
 
 alter table public.customers enable row level security;
 alter table public.api_keys enable row level security;
 alter table public.topup_orders enable row level security;
 alter table public.usage_logs enable row level security;
 alter table public.email_otps enable row level security;
+alter table public.store_products enable row level security;
+alter table public.store_orders enable row level security;
 
-revoke all on table public.customers, public.api_keys, public.topup_orders, public.usage_logs, public.email_otps from anon, authenticated;
-grant select, insert, update, delete on table public.customers, public.api_keys, public.topup_orders, public.usage_logs, public.email_otps to service_role;
+revoke all on table public.customers, public.api_keys, public.topup_orders, public.usage_logs, public.email_otps, public.store_products, public.store_orders from anon, authenticated;
+grant select, insert, update, delete on table public.customers, public.api_keys, public.topup_orders, public.usage_logs, public.email_otps, public.store_products, public.store_orders to service_role;
 
 create or replace function public.record_api_key_usage(
   p_api_key_id uuid,

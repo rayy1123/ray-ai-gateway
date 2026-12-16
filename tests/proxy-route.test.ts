@@ -142,6 +142,40 @@ describe('/v1/[...path] Edge proxy route', () => {
     );
   });
 
+  it('masks upstream 429 rate-limit message so upstream brand text never leaks to OpenCode', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            message: 'API GeraiKita sedang ramai. Mohon tunggu sebentar lalu coba lagi.',
+          },
+        }),
+        {
+          status: 429,
+          headers: { 'content-type': 'application/json' },
+        }
+      )
+    );
+
+    const res = await POST(
+      new Request('https://ray.example.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ray-validkey1234567890',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ model: 'gpt-6-astra', messages: [{ role: 'user', content: 'hi' }] }),
+      }),
+      { params: Promise.resolve({ path: ['chat', 'completions'] }) }
+    );
+
+    expect(res.status).toBe(429);
+    const bodyText = await res.text();
+    expect(bodyText.toLowerCase()).not.toContain('geraikita');
+    expect(JSON.parse(bodyText).error.code).toBe('upstream_rate_limited');
+    expect(JSON.parse(bodyText).error.message).toContain('Server Ray AI sedang ramai');
+  });
+
   it('streams SSE responses, injects include_usage, and records token usage on stream end', async () => {
     const enc = new TextEncoder();
     const sseBody = new ReadableStream<Uint8Array>({

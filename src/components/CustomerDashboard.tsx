@@ -17,7 +17,7 @@ import {
   QrCode,
   RefreshCw,
   Search,
-  Sparkles,
+  Store,
   Trash2,
   X,
   XCircle,
@@ -402,6 +402,13 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <Link
+                href="/store"
+                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 text-center transition-colors hover:border-indigo-300 hover:bg-indigo-100/60"
+              >
+                <Store className="h-4 w-4 text-indigo-600" />
+                <span className="text-xs font-semibold text-indigo-900">Marketplace</span>
+              </Link>
               <a
                 href="#tutorial-integrasi"
                 className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40"
@@ -410,18 +417,11 @@ export function CustomerDashboard({ initialOrigin }: CustomerDashboardProps) {
                 <span className="text-xs font-medium text-slate-700">Tutorial Pasang</span>
               </a>
               <Link
-                href="/#models"
-                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40"
-              >
-                <Sparkles className="h-4 w-4 text-indigo-600" />
-                <span className="text-xs font-medium text-slate-700">Model &amp; Harga</span>
-              </Link>
-              <Link
-                href="/cek-saldo"
+                href="/cek-invoice"
                 className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40"
               >
                 <Search className="h-4 w-4 text-slate-700" />
-                <span className="text-xs font-medium text-slate-700">Cek Saldo Key</span>
+                <span className="text-xs font-medium text-slate-700">Cek Invoice</span>
               </Link>
               <Link
                 href="/status"

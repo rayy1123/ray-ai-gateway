@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Search,
   ShieldAlert,
+  Store,
   Tag,
   Trash2,
   Power,
@@ -29,6 +30,7 @@ import {
 import { CreatedKeyModal } from '@/components/CreatedKeyModal';
 import { UsageLogsPanel, type UsageLogWithKey } from '@/components/UsageLogsPanel';
 import { ModelCatalogTable } from '@/components/ModelCatalogTable';
+import { AdminSellerPanel } from '@/components/AdminSellerPanel';
 import { RayPointAmount } from '@/components/RayPointBadge';
 import {
   deriveKeyStatus,
@@ -91,7 +93,7 @@ function formatDateTime(iso: string | null): string {
 
 export function AdminDashboard() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'keys' | 'topups' | 'pricing'>('keys');
+  const [activeTab, setActiveTab] = useState<'keys' | 'topups' | 'pricing' | 'store'>('keys');
   const [keys, setKeys] = useState<AdminKeyRow[]>([]);
   const [summary, setSummary] = useState<SummaryStats>({
     totalKeys: 0,
@@ -483,6 +485,18 @@ export function AdminDashboard() {
           >
             <Tag className="h-4 w-4" />
             Acuan Harga Model (+100%)
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('store')}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === 'store'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <Store className="h-4 w-4" />
+            Panel Penjual &amp; Order
           </button>
         </div>
 
@@ -1118,6 +1132,8 @@ export function AdminDashboard() {
             <ModelCatalogTable mode="admin" />
           </section>
         )}
+
+        {activeTab === 'store' && <AdminSellerPanel />}
       </main>
 
       {formState.open && (

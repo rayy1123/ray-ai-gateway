@@ -6,6 +6,7 @@ import {
   prepareUpstreamHeaders,
   injectStreamUsageOption,
   maskUpstreamError,
+  sanitizeUpstreamBrandText,
   extractUsageFromObject,
   createSseUsageTransformStream,
   createTrackedSseStream,
@@ -102,16 +103,28 @@ describe('upstream URL, headers, body injection, and error masking', () => {
     expect(invalid.isStream).toBe(false);
   });
 
-  it('masks upstream 401/403 and 5xx errors as neutral Ray AI errors without leaking private branding', () => {
+  it('masks upstream 401/403, 429, and 5xx errors as neutral Ray AI errors without leaking private branding', () => {
     const err401 = maskUpstreamError(401);
     expect(err401).toMatchObject({ status: 503, code: 'upstream_auth_unavailable' });
     expect(err401?.message.toLowerCase()).not.toContain('geraikita');
     expect(maskUpstreamError(403)).toMatchObject({ status: 503, code: 'upstream_auth_unavailable' });
+    const err429 = maskUpstreamError(429);
+    expect(err429).toMatchObject({ status: 429, code: 'upstream_rate_limited' });
+    expect(err429?.message.toLowerCase()).not.toContain('geraikita');
     expect(maskUpstreamError(500)).toMatchObject({ status: 502, code: 'upstream_unavailable' });
     expect(maskUpstreamError(502)).toMatchObject({ status: 502, code: 'upstream_unavailable' });
     expect(maskUpstreamError(503)).toMatchObject({ status: 503, code: 'upstream_unavailable' });
     expect(maskUpstreamError(400)).toBeNull();
-    expect(maskUpstreamError(429)).toBeNull();
+  });
+
+  it('sanitizes accidental upstream brand references from error payloads', () => {
+    const cleaned = sanitizeUpstreamBrandText(
+      'API GeraiKita sedang ramai. Cek https://ai.geraikita.com atau GeraiPoints Anda.'
+    );
+    expect(cleaned.toLowerCase()).not.toContain('geraikita');
+    expect(cleaned.toLowerCase()).not.toContain('geraipoint');
+    expect(cleaned).toContain('Ray AI');
+    expect(cleaned).toContain('Ray-Point');
   });
 
   it('normalizes both chat/completions and responses usage shapes', () => {
