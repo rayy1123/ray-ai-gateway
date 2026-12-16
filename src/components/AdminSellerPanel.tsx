@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  DEFAULT_STORE_PRODUCTS,
   STORE_CATEGORIES,
   applyStoreMarkup100,
   formatRupiah,
@@ -325,7 +326,7 @@ export function AdminSellerPanel() {
     if (!fromDatabase) {
       setBanner({
         type: 'error',
-        text: 'Klik "Impor 39 Produk Default (+100%)" dulu agar perubahan tersimpan di Supabase.',
+        text: `Klik "Sinkronkan ${DEFAULT_STORE_PRODUCTS.length} Produk Default (+100%)" dulu agar perubahan tersimpan di Supabase.`,
       });
       return;
     }
@@ -425,7 +426,7 @@ export function AdminSellerPanel() {
 
         {subTab === 'catalog' && (
           <div className="flex flex-wrap gap-2">
-            {!fromDatabase && (
+            {(!fromDatabase || products.length < DEFAULT_STORE_PRODUCTS.length) && (
               <button
                 type="button"
                 disabled={seeding}
@@ -433,7 +434,9 @@ export function AdminSellerPanel() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60"
               >
                 <Database className="h-4 w-4" />
-                {seeding ? 'Mengimpor...' : 'Impor 39 Produk Default (+100%)'}
+                {seeding
+                  ? 'Menyinkronkan...'
+                  : `Sinkronkan ${DEFAULT_STORE_PRODUCTS.length} Produk Default (+100%)`}
               </button>
             )}
             <button
@@ -598,7 +601,7 @@ export function AdminSellerPanel() {
             <p className="text-xs text-slate-500">
               {fromDatabase
                 ? 'Menampilkan katalog tersimpan di database Supabase store_products.'
-                : 'Menampilkan 39 produk default (+100%). Klik "Impor 39 Produk Default" di kanan atas untuk mengaktifkan edit langsung di database.'}
+                : `Menampilkan ${DEFAULT_STORE_PRODUCTS.length} produk default (+100%). Klik "Sinkronkan ${DEFAULT_STORE_PRODUCTS.length} Produk Default (+100%)" di kanan atas untuk mengaktifkan edit langsung di database.`}
             </p>
           </div>
 

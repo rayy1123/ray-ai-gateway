@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminApiAuth } from '@/lib/admin-auth';
 import { getSupabaseAdmin, type StoreProductRow } from '@/lib/supabase';
 import { DEFAULT_STORE_PRODUCTS, STORE_CATEGORIES, applyStoreMarkup100 } from '@/lib/store-catalog';
-import { listStoreProducts } from '@/lib/store-service';
+import { listStoreProducts, storeProductToDbRow } from '@/lib/store-service';
 
 function slugify(input: string): string {
   return input
@@ -35,28 +35,7 @@ export async function POST(request: Request): Promise<Response> {
     const supabase = getSupabaseAdmin();
 
     if (body.action === 'seed_defaults') {
-      const rows = DEFAULT_STORE_PRODUCTS.map((p) => ({
-        slug: p.slug,
-        title: p.title,
-        category: p.category,
-        badge: p.badge,
-        delivery_type: p.deliveryType,
-        delivery_estimate: p.deliveryEstimate,
-        base_price_idr: p.basePriceIdr,
-        sell_price_idr: p.sellPriceIdr,
-        compare_at_idr: p.compareAtIdr,
-        stock: p.stock,
-        sold_count: p.soldCount,
-        rating: p.rating,
-        review_count: p.reviewCount,
-        is_flash_sale: p.isFlashSale,
-        is_active: p.isActive,
-        requires_customer_input: p.requiresCustomerInput,
-        warranty_days: p.warrantyDays,
-        description: p.description,
-        theme: p.theme,
-        icon_label: p.iconLabel,
-      }));
+      const rows = DEFAULT_STORE_PRODUCTS.map(storeProductToDbRow);
 
       const { data, error } = await supabase
         .from('store_products')

@@ -42,9 +42,7 @@ vi.mock('@/lib/supabase', async (importOriginal) => {
             select: () => ({
               order: () => ({
                 order: () => ({
-                  order: () => ({
-                    eq: async () => ({ data: [], error: null }),
-                  }),
+                  order: async () => ({ data: [], error: null }),
                 }),
               }),
               eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
@@ -93,8 +91,8 @@ describe('Ray Store catalog (+100% pricing) and QRIS checkout flow', () => {
     }));
   });
 
-  it('enforces exact +100% (2x) markup on all 39 default products without private brand leaks', () => {
-    expect(DEFAULT_STORE_PRODUCTS.length).toBe(39);
+  it('enforces exact +100% (2x) markup on all default products without private brand leaks', () => {
+    expect(DEFAULT_STORE_PRODUCTS.length).toBeGreaterThanOrEqual(115);
     const slugs = new Set(DEFAULT_STORE_PRODUCTS.map((p) => p.slug));
     expect(slugs.size).toBe(DEFAULT_STORE_PRODUCTS.length);
 
@@ -116,7 +114,7 @@ describe('Ray Store catalog (+100% pricing) and QRIS checkout flow', () => {
     const res = await getStoreProducts();
     expect(res.status).toBe(200);
     const json = (await res.json()) as { products: Array<Record<string, unknown>> };
-    expect(json.products.length).toBe(39);
+    expect(json.products.length).toBe(DEFAULT_STORE_PRODUCTS.filter((p) => p.isActive).length);
     expect(json.products[0]).not.toHaveProperty('basePriceIdr');
   });
 
