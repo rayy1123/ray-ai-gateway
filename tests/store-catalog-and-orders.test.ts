@@ -18,6 +18,7 @@ const {
   mockMaybeSingle,
   mockSingle,
   mockRequireAdmin,
+  mockVerifySessionCookie,
 } = vi.hoisted(() => ({
   mockInsert: vi.fn(),
   mockSelect: vi.fn(),
@@ -27,6 +28,7 @@ const {
   mockMaybeSingle: vi.fn(),
   mockSingle: vi.fn(),
   mockRequireAdmin: vi.fn(),
+  mockVerifySessionCookie: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase', async (importOriginal) => {
@@ -66,7 +68,7 @@ vi.mock('@/lib/admin-auth', async (importOriginal) => {
   return {
     ...actual,
     requireAdminApiAuth: mockRequireAdmin,
-    verifySessionCookieValue: vi.fn().mockResolvedValue(null),
+    verifySessionCookieValue: mockVerifySessionCookie,
   };
 });
 
@@ -79,6 +81,7 @@ describe('Ray Store catalog (+100% pricing) and QRIS checkout flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRequireAdmin.mockResolvedValue(null);
+    mockVerifySessionCookie.mockResolvedValue(null);
     mockLimit.mockResolvedValue({ data: [], error: null });
     mockOrder.mockReturnValue({ limit: mockLimit });
     mockSelect.mockImplementation(() => ({
@@ -117,13 +120,38 @@ describe('Ray Store catalog (+100% pricing) and QRIS checkout flow', () => {
     expect(json.products[0]).not.toHaveProperty('basePriceIdr');
   });
 
-  it('creates QRIS order with server-computed price and rejects missing email on GET invoice', async () => {
+  it('blocks unauthenticated QRIS checkout with 401 and creates order when signed in', async () => {
+    const unauthRes = await createStoreOrder(
+      new Request('https://ray.example.com/api/store/orders', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          productSlug: 'chatgpt-plus-private-promo',
+          quantity: 1,
+          buyerName: 'Syifa',
+          buyerEmail: 'syifa@example.com',
+          buyerContact: '08123456789',
+          paymentSender: 'Syifa GoPay',
+        }),
+      })
+    );
+    expect(unauthRes.status).toBe(401);
+    expect(mockInsert).not.toHaveBeenCalled();
+
+    mockVerifySessionCookie.mockResolvedValueOnce({
+      role: 'customer',
+      customerId: 'cust-1',
+      email: 'syifa@example.com',
+      name: 'Syifa',
+    });
+
     mockInsert.mockReturnValue({
       select: () => ({
         single: async () => ({
           data: {
             id: 'ord-1',
             invoice_code: 'RAY-INV-20261216-AABBCC',
+            customer_id: 'cust-1',
             product_slug: 'chatgpt-plus-private-promo',
             product_title: 'ChatGPT Plus Private 1 Bulan',
             quantity: 2,
@@ -157,6 +185,7 @@ describe('Ray Store catalog (+100% pricing) and QRIS checkout flow', () => {
     expect(createdJson.order.total_price_idr).toBe(140000);
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({
+        customer_id: 'cust-1',
         unit_price_idr: 70000,
         total_price_idr: 140000,
         status: 'awaiting_verification',

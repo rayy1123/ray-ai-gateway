@@ -8,11 +8,14 @@ import {
   ArrowLeft,
   BadgeCheck,
   Clock,
+  Lock,
+  LogIn,
   Minus,
   Plus,
   QrCode,
   ShieldCheck,
   Star,
+  UserPlus,
 } from 'lucide-react';
 import { ProductCoverArt } from '@/components/ProductCoverCard';
 import { RayPointCoin } from '@/components/RayPointBadge';
@@ -201,12 +204,61 @@ export function StoreCheckoutClient({
                 Checkout &amp; Pembayaran QRIS
               </h2>
               <p className="text-xs text-slate-500">
-                Isi data penerima, scan QRIS resmi di bawah, lalu kirim konfirmasi untuk membuat invoice.
+                {initialCustomer
+                  ? 'Isi data penerima, scan QRIS resmi di bawah, lalu kirim konfirmasi untuk membuat invoice.'
+                  : 'Masuk ke akun Ray AI Anda untuk membuka kode QRIS pembayaran dan membuat invoice resmi.'}
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleCheckout} className="mt-5 space-y-5">
+          {!initialCustomer ? (
+            <div className="mt-5 space-y-5">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-amber-600 shadow-2xs ring-1 ring-amber-200">
+                  <Lock className="h-5 w-5" />
+                </span>
+                <h3 className="mt-3 text-base font-bold text-slate-900">
+                  Login Diperlukan untuk Bayar &amp; Konfirmasi QRIS
+                </h3>
+                <p className="mx-auto mt-1.5 max-w-md text-xs leading-5 text-slate-600 sm:text-sm">
+                  Untuk keamanan transaksi dan pencatatan invoice garansi atas nama akun Anda, silakan login atau daftar akun gratis terlebih dahulu sebelum melihat kode QRIS transfer.
+                </p>
+
+                <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs text-slate-700">
+                  <span>Harga Produk:</span>
+                  <strong className="font-mono text-sm text-blue-700">
+                    {formatRupiah(product.sellPriceIdr)}
+                  </strong>
+                </div>
+
+                <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
+                  <Link
+                    href={`/login?next=${encodeURIComponent(`/store/${product.slug}`)}`}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-blue-700"
+                  >
+                    <LogIn className="h-4 w-4" />
+                    Login untuk Beli
+                  </Link>
+                  <Link
+                    href={`/register?next=${encodeURIComponent(`/store/${product.slug}`)}`}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    Daftar Akun Gratis
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleCheckout} className="mt-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-900">
+                <span>
+                  Checkout sebagai: <strong>{initialCustomer.name}</strong> ({initialCustomer.email})
+                </span>
+                <span className="rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                  Terverifikasi Login
+                </span>
+              </div>
             {/* Quantity + Total Bar */}
             <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -375,7 +427,8 @@ export function StoreCheckoutClient({
                   ? 'Stok Sedang Habis'
                   : `Konfirmasi Pembayaran QRIS (${formatRupiah(totalIdr)})`}
             </button>
-          </form>
+            </form>
+          )}
         </section>
       </div>
     </div>

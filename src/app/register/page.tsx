@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { KeyRound, Lock, Mail, User } from 'lucide-react';
 import { RayAiLogo } from '@/components/RayAiLogo';
@@ -29,8 +29,12 @@ function GoogleIcon() {
   );
 }
 
-export default function RegisterPage() {
+function RegisterFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawNext = searchParams.get('next');
+  const safeNext =
+    rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
   const [regMode, setRegMode] = useState<'password' | 'otp'>('password');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -56,7 +60,7 @@ export default function RegisterPage() {
         setError(json.error ?? 'Pendaftaran gagal.');
         return;
       }
-      router.push(json.redirectTo ?? '/dashboard');
+      router.push(safeNext ?? json.redirectTo ?? '/dashboard');
       router.refresh();
     } catch {
       setError('Gagal menghubungi server. Periksa koneksi Anda.');
@@ -105,7 +109,7 @@ export default function RegisterPage() {
         setError(json.error ?? 'Kode OTP salah.');
         return;
       }
-      router.push(json.redirectTo ?? '/dashboard');
+      router.push(safeNext ?? json.redirectTo ?? '/dashboard');
       router.refresh();
     } catch {
       setError('Gagal menghubungi server.');
@@ -305,7 +309,10 @@ export default function RegisterPage() {
         <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
           <div>
             Sudah punya akun?{' '}
-            <Link href="/login" className="font-semibold text-blue-600 hover:text-blue-700">
+            <Link
+              href={safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : '/login'}
+              className="font-semibold text-blue-600 hover:text-blue-700"
+            >
               Login di sini
             </Link>
           </div>
@@ -317,5 +324,19 @@ export default function RegisterPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+          Memuat halaman pendaftaran...
+        </div>
+      }
+    >
+      <RegisterFormContent />
+    </Suspense>
   );
 }
