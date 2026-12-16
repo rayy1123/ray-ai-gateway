@@ -67,6 +67,29 @@ export function formatRupiah(amount: number): string {
   return `Rp${new Intl.NumberFormat('id-ID').format(Math.round(amount))}`;
 }
 
+export function resolveStoreProductImage(slug: string, category?: StoreCategory): string {
+  const s = slug.toLowerCase();
+  if (s.includes('chatgpt')) return '/images/store/chatgpt.png';
+  if (s.includes('gemini') || s.includes('google-flow')) return '/images/store/gemini.png';
+  if (s.includes('kiro')) return '/images/store/kiro-ai.png';
+  if (s.includes('elevenlabs')) return '/images/store/elevenlabs.png';
+  if (s.includes('api-key') || s.includes('claude')) return '/images/store/api-token.png';
+  if (s.includes('muse')) return '/images/store/muse-ai.png';
+  if (s.includes('capcut')) return '/images/store/capcut.png';
+  if (s.includes('canva')) return '/images/store/canva.png';
+  if (s.includes('alight-motion')) return '/images/store/alight-motion.png';
+  if (s.includes('ilovepdf')) return '/images/store/ilovepdf.png';
+  if (s.includes('zoom')) return '/images/store/zoom.png';
+  if (s.includes('vps') || s.includes('rdp')) return '/images/store/rdp-vps.png';
+  if (s.includes('github')) return '/images/store/github-student.png';
+  if (s.includes('tencent')) return '/images/store/tencent-cloud.png';
+  if (category === 'VPS & Cloud') return '/images/store/rdp-vps.png';
+  if (category === 'API Token & Muse') return '/images/store/api-token.png';
+  if (category === 'Desain & Video') return '/images/store/canva.png';
+  if (category === 'AI Chat & Akun') return '/images/store/chatgpt.png';
+  return '/images/store/jasa-digital.png';
+}
+
 /**
  * Curated digital catalog priced +100% (2x) above reference pricing.
  */
@@ -536,7 +559,7 @@ export const DEFAULT_STORE_PRODUCTS: StoreProduct[] = [
     slug: 'capcut-pro-private-1-bulan',
     title: 'CapCut Pro Private 1 Bulan',
     category: 'Desain & Video',
-    badge: 'Instan',
+    badge: 'Flash Sale',
     deliveryType: 'instant',
     deliveryEstimate: 'Instan ± 3 mnt kirim',
     basePriceIdr: 20000,
@@ -546,7 +569,7 @@ export const DEFAULT_STORE_PRODUCTS: StoreProduct[] = [
     soldCount: 32,
     rating: 5.0,
     reviewCount: 23,
-    isFlashSale: false,
+    isFlashSale: true,
     isActive: true,
     requiresCustomerInput: null,
     warrantyDays: 30,
