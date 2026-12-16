@@ -262,5 +262,29 @@ describe('Ray Store catalog (+100% pricing) and QRIS checkout flow', () => {
     expect(warrantyRes.status).toBe(200);
     const wJson = (await warrantyRes.json()) as { order: { status: string } };
     expect(wJson.order.status).toBe('warranty_requested');
+
+    // Rejected orders cannot be processed/delivered again
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: {
+        id: 'ord-rejected',
+        invoice_code: 'RAY-INV-20261216-REJ123',
+        product_slug: 'chatgpt-plus-private-promo',
+        quantity: 1,
+        status: 'rejected',
+        delivery_payload: null,
+        admin_note: 'Transfer belum masuk',
+      },
+      error: null,
+    });
+
+    const rejectedPatchRes = await adminUpdateOrder(
+      new Request('https://ray.example.com/api/admin/store/orders/ord-rejected', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ status: 'delivered', deliveryPayload: 'akun@test.com' }),
+      }),
+      { params: Promise.resolve({ id: 'ord-rejected' }) }
+    );
+    expect(rejectedPatchRes.status).toBe(409);
   });
 });

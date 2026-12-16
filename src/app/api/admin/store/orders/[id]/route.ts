@@ -57,12 +57,25 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
     }
 
     const prevOrder = existing as StoreOrderRow;
+    if (prevOrder.status === 'rejected') {
+      return NextResponse.json(
+        { error: 'Pesanan yang sudah ditolak tidak dapat diproses atau dikirim.' },
+        { status: 409 }
+      );
+    }
+    if (prevOrder.status === 'delivered' && nextStatus === 'rejected') {
+      return NextResponse.json(
+        { error: 'Pesanan yang sudah dikirim tidak dapat ditolak.' },
+        { status: 409 }
+      );
+    }
+
     const deliveryPayload =
       typeof body.deliveryPayload === 'string' && body.deliveryPayload.trim()
         ? body.deliveryPayload.trim()
         : prevOrder.delivery_payload;
 
-    if (nextStatus === 'delivered' && !deliveryPayload) {
+    if ((nextStatus === 'delivered' || nextStatus === 'warranty_resolved') && !deliveryPayload) {
       return NextResponse.json(
         { error: 'Isi data pengiriman / detail akun sebelum menandai pesanan Dikirim.' },
         { status: 400 }
