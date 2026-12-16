@@ -225,6 +225,14 @@ export function maskUpstreamError(status: number): ProxyErrorDescriptor | null {
         'Layanan Ray AI sedang mengalami gangguan sementara. Silakan coba lagi atau hubungi tim support Ray AI.',
     };
   }
+  if (status === 429) {
+    return {
+      status: 429,
+      type: 'rate_limit_error',
+      code: 'upstream_rate_limited',
+      message: 'Server Ray AI sedang ramai. Mohon tunggu sebentar lalu coba lagi.',
+    };
+  }
   if (status >= 500) {
     return {
       status: status === 503 ? 503 : 502,
@@ -235,6 +243,14 @@ export function maskUpstreamError(status: number): ProxyErrorDescriptor | null {
     };
   }
   return null;
+}
+
+export function sanitizeUpstreamBrandText(text: string): string {
+  return text
+    .replace(/https?:\/\/(?:ai\.)?geraikita\.com/gi, 'https://ray-ai-gateway.vercel.app')
+    .replace(/(?:ai\.)?geraikita\.com/gi, 'ray-ai-gateway.vercel.app')
+    .replace(/\bgeraipoints?\b/gi, 'Ray-Point')
+    .replace(/\bgeraikita\b/gi, 'Ray AI');
 }
 
 function toNonNegativeInt(value: unknown): number {
@@ -402,8 +418,14 @@ export function createTrackedSseStream(
           return;
         }
         if (value) {
-          controller.enqueue(value);
-          tracker.push(value);
+          const decoded = new TextDecoder().decode(value);
+          const safeChunk =
+            decoded.toLowerCase().includes('geraikita') ||
+            decoded.toLowerCase().includes('geraipoint')
+              ? new TextEncoder().encode(sanitizeUpstreamBrandText(decoded))
+              : value;
+          controller.enqueue(safeChunk);
+          tracker.push(safeChunk);
         }
       } catch (err) {
         await finalize();

@@ -11,6 +11,7 @@ import {
   maskUpstreamError,
   openAiErrorResponse,
   prepareUpstreamHeaders,
+  sanitizeUpstreamBrandText,
   validateKeyRecord,
 } from '@/lib/proxy';
 
@@ -334,7 +335,17 @@ async function handleProxy(request: Request, context: RouteContext): Promise<Res
     errorCode: upstreamResponse.ok ? null : `upstream_status_${upstreamResponse.status}`,
   });
 
-  return new Response(rawBytes, {
+  let responseBodyBytes: ArrayBuffer | Uint8Array = rawBytes;
+  if (!upstreamResponse.ok && upstreamContentType.toLowerCase().includes('application/json')) {
+    try {
+      const sanitizedText = sanitizeUpstreamBrandText(new TextDecoder().decode(rawBytes));
+      responseBodyBytes = new TextEncoder().encode(sanitizedText);
+    } catch {
+      responseBodyBytes = rawBytes;
+    }
+  }
+
+  return new Response(responseBodyBytes as BodyInit, {
     status: upstreamResponse.status,
     headers: responseHeaders,
   });
