@@ -178,6 +178,7 @@ export function StorefrontBrowser({ initialProducts }: StorefrontBrowserProps) {
                   className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-2.5 transition-all hover:border-blue-300 hover:shadow-sm sm:p-3"
                 >
                   <ProductCoverArt
+                    slug={p.slug}
                     title={p.title}
                     iconLabel={p.iconLabel}
                     category={p.category}
@@ -280,6 +281,7 @@ export function StorefrontBrowser({ initialProducts }: StorefrontBrowserProps) {
                   className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-2.5 transition-all hover:border-blue-300 hover:shadow-sm sm:p-3.5"
                 >
                   <ProductCoverArt
+                    slug={p.slug}
                     title={p.title}
                     iconLabel={p.iconLabel}
                     category={p.category}

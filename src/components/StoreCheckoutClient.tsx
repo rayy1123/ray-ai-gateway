@@ -116,6 +116,7 @@ export function StoreCheckoutClient({
         <section className="space-y-5 lg:col-span-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
             <ProductCoverArt
+              slug={product.slug}
               title={product.title}
               iconLabel={product.iconLabel}
               category={product.category}

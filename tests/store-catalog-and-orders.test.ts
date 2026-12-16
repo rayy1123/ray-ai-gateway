@@ -1,8 +1,11 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   DEFAULT_STORE_PRODUCTS,
   applyStoreMarkup100,
   computeDiscountPercent,
+  resolveStoreProductImage,
 } from '@/lib/store-catalog';
 import { generateInvoiceCode, stripPrivateProductFields } from '@/lib/store-service';
 
@@ -96,6 +99,9 @@ describe('Ray Store catalog (+100% pricing) and QRIS checkout flow', () => {
       expect(product.sellPriceIdr).toBe(applyStoreMarkup100(product.basePriceIdr));
       const sanitized = stripPrivateProductFields(product);
       expect('basePriceIdr' in sanitized).toBe(false);
+      const imagePath = resolveStoreProductImage(product.slug, product.category);
+      expect(imagePath).toMatch(/^\/images\/store\/[a-z0-9-]+\.png$/);
+      expect(existsSync(join(process.cwd(), 'public', imagePath.replace(/^\//, '')))).toBe(true);
     }
 
     expect(computeDiscountPercent(70000, 100000)).toBe(30);
