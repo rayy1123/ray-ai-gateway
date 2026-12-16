@@ -30,22 +30,28 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
               Model &amp; Harga
             </Link>
             <Link
-              href="/cek-saldo"
+              href="/store"
               className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 md:inline-block"
+            >
+              Marketplace
+            </Link>
+            <Link
+              href="/cek-invoice"
+              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-block"
+            >
+              Cek Invoice
+            </Link>
+            <Link
+              href="/cek-saldo"
+              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-block"
             >
               Cek Kuota
             </Link>
             <Link
               href="/status"
-              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 md:inline-block"
+              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 xl:inline-block"
             >
               Status
-            </Link>
-            <Link
-              href="/#integrasi"
-              className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-block"
-            >
-              Integrasi
             </Link>
             <Link
               href="/register"
@@ -129,11 +135,32 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
           {active === 'docs' || active === 'auth' ? (
             <div className="flex flex-col gap-1">
               <Link
+                href="/store"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700"
+              >
+                Marketplace Produk Digital
+              </Link>
+              <Link
                 href="/#models"
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
-                Model &amp; Harga
+                Model &amp; Harga API
+              </Link>
+              <Link
+                href="/cek-invoice"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cek Invoice Order
+              </Link>
+              <Link
+                href="/klaim-garansi"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Klaim Garansi
               </Link>
               <Link
                 href="/#integrasi"
@@ -202,6 +229,20 @@ export function Navbar({ active = 'docs', rightSlot }: NavbarProps) {
                 className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Katalog Model &amp; Harga
+              </Link>
+              <Link
+                href="/store"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Marketplace Produk Digital
+              </Link>
+              <Link
+                href="/cek-invoice"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cek Invoice Order
               </Link>
               <Link
                 href="/status"

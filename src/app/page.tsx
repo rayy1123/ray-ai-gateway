@@ -270,12 +270,41 @@ export default async function HomePage() {
             >
               Buat API key
             </Link>
-            <a
-              href="#integrasi"
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-center text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+            <Link
+              href="/store"
+              className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-center text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 sm:py-3"
             >
-              Baca dokumentasi
-            </a>
+              Marketplace Produk Digital →
+            </Link>
+          </div>
+        </section>
+
+        {/* Ray Store Marketplace Promo Strip */}
+        <section className="mt-12 flex flex-col justify-between gap-4 rounded-2xl border border-indigo-200 bg-linear-to-r from-indigo-50 via-blue-50 to-white p-5 sm:flex-row sm:items-center sm:p-6">
+          <div>
+            <span className="inline-flex rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
+              BARU · Ray AI Official Store
+            </span>
+            <h2 className="mt-2 text-lg font-bold text-slate-900 sm:text-xl">
+              Belanja Akun AI Private, CapCut, Canva Pro, hingga RDP VPS via QRIS
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm">
+              Checkout langsung menggunakan QRIS tanpa ribet, pantau pengiriman di <code className="font-mono">/cek-invoice</code>, lengkap dengan perlindungan garansi aktif.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+            <Link
+              href="/store"
+              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-center text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-indigo-700"
+            >
+              Buka Marketplace
+            </Link>
+            <Link
+              href="/cek-invoice"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Cek Invoice
+            </Link>
           </div>
         </section>
 
@@ -407,8 +436,11 @@ export default async function HomePage() {
           <div>
             <div className="font-semibold text-slate-900">Produk &amp; Developer</div>
             <ul className="mt-2 space-y-1.5">
-              <li><Link href="/#models" className="hover:text-slate-800">Model &amp; Harga</Link></li>
+              <li><Link href="/store" className="hover:text-slate-800">Marketplace Produk Digital</Link></li>
+              <li><Link href="/#models" className="hover:text-slate-800">Model &amp; Harga API</Link></li>
               <li><Link href="/#integrasi" className="hover:text-slate-800">Panduan Integrasi</Link></li>
+              <li><Link href="/cek-invoice" className="hover:text-slate-800">Cek Invoice Order</Link></li>
+              <li><Link href="/klaim-garansi" className="hover:text-slate-800">Klaim Garansi</Link></li>
               <li><Link href="/cek-saldo" className="hover:text-slate-800">Cek Kuota Key</Link></li>
               <li><Link href="/status" className="hover:text-slate-800">Status Layanan</Link></li>
             </ul>

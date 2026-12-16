@@ -62,6 +62,64 @@ export interface UsageLogRow {
   created_at: string;
 }
 
+export interface StoreProductRow {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  badge: string | null;
+  delivery_type: 'instant' | 'manual';
+  delivery_estimate: string;
+  base_price_idr: number;
+  sell_price_idr: number;
+  compare_at_idr: number | null;
+  stock: number;
+  sold_count: number;
+  rating: number;
+  review_count: number;
+  is_flash_sale: boolean;
+  is_active: boolean;
+  requires_customer_input: string | null;
+  warranty_days: number;
+  description: string;
+  theme: string;
+  icon_label: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type StoreOrderStatus =
+  | 'awaiting_verification'
+  | 'processing'
+  | 'delivered'
+  | 'rejected'
+  | 'warranty_requested'
+  | 'warranty_resolved';
+
+export interface StoreOrderRow {
+  id: string;
+  invoice_code: string;
+  customer_id: string | null;
+  product_slug: string;
+  product_title: string;
+  quantity: number;
+  unit_price_idr: number;
+  total_price_idr: number;
+  buyer_name: string;
+  buyer_email: string;
+  buyer_contact: string;
+  buyer_input: string | null;
+  payment_sender: string | null;
+  payment_note: string | null;
+  status: StoreOrderStatus;
+  delivery_payload: string | null;
+  admin_note: string | null;
+  warranty_claim_note: string | null;
+  warranty_requested_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export function getSupabaseAdmin(): SupabaseClient {
   const { url, serviceRoleKey } = getSupabaseConfig();
   return createClient(url, serviceRoleKey, {
